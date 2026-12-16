@@ -310,7 +310,7 @@ try{
         await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
         const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Débordement horizontal');
         const contrast=async()=>page.evaluate(()=>{
-          function rgb(s){return s.match(/[\\d.]+/g).slice(0,3).map(Number);}
+          function rgb(s){const values=s.match(/[0-9.]+/g);if(!values||values.length<3)throw Error("Couleur RGB non reconnue : "+s);return values.slice(0,3).map(Number);}
           function luminance(s){const c=rgb(s).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});return .2126*c[0]+.7152*c[1]+.0722*c[2];}
           return ['#smartStartBtn','#programIntro','.stat-label','.mode-meta','#examStartBtn'].map(selector=>{
             const el=document.querySelector(selector),style=getComputedStyle(el);let node=el,bg=style.backgroundColor;
