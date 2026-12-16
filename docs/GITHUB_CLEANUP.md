@@ -1,6 +1,6 @@
 # Nettoyage GitHub — état vérifié le 16/12/2026
 
-Les issues #1 à #10 sont clôturées. #11 reste ouverte pour la recette finale et les réserves. Les PR #12 à #21 sont effectivement fusionnées. Les trois PR Dependabot #22–24 sont ouvertes, indépendantes du candidat. Ne pas les fermer pour obtenir artificiellement zéro issue/PR.
+Les issues #1 à #10 sont clôturées. #11 reste ouverte pour la recette finale et les réserves. Les PR #12 à #21 et #25 à #27 sont effectivement fusionnées. Les trois PR Dependabot #22–24 sont ouvertes, indépendantes du candidat. Ne pas les fermer pour obtenir artificiellement zéro issue/PR.
 
 ## Branches éligibles
 Les têtes ci-dessous correspondent aux têtes exactes des PR fusionnées. Les merges squash ne garantissent pas une relation d'ancêtre Git ; le contrôle de la PR fusionnée et de son SHA est donc obligatoire avant suppression.
@@ -18,6 +18,10 @@ Les têtes ci-dessous correspondent aux têtes exactes des PR fusionnées. Les m
 | feat/lot-08-language-practice | #20 | 6f6a46bf290cf0bf3250c885e4d9f0dfed4af1d6 |
 | feat/lot-09-quality-pwa | #21 | 15bc6bbc37db9debce9dc667e486a9ec039459cc |
 
-Conserver main, archive/maalsi-a4-2026 (référence historique), chore/lot-10-release-candidate jusqu'à fusion, et les branches Dependabot ouvertes. La suppression physique des dix branches fusionnées n'est pas disponible dans le connecteur. La liste est un plan de nettoyage vérifié, pas une suppression réalisée.
+| chore/lot-10-release-candidate | #25 | 4589029f5e1d69e8da595e691fe9ca6f3574566c |
+| fix/lot-10-secure-session-ids | #26 | a870e7bd8eadaf2c011072c1bf9214bde958006b |
+| fix/lot-10-pwa-refresh | #27 | 1bd235d898d8eadd40587414e4263a76c20c05c9 |
+
+Inventaire actualisé : 18 branches avant création de la branche de release, 13 candidates au nettoyage dont les SHA ont été comparés aux PR fusionnées vers main. Conserver main, archive/maalsi-a4-2026, les trois branches Dependabot ouvertes et chore/release-v2.0.0 jusqu'à fusion. Le connecteur ne permet pas la suppression de branches ; la tentative de nettoyage via navigateur n'a pas démarré (solde du service insuffisant). Aucune branche supprimée lors de cette intervention. L'inventaire est une preuve d'éligibilité, non d'exécution.
 
 Dans GitHub, ouvrir chaque PR fusionnée et utiliser Delete branch si le SHA de la branche n'a pas changé. Si une nouvelle modification existe, ne pas supprimer. Aucun force push, aucune suppression de tag, aucune modification de l'archive.

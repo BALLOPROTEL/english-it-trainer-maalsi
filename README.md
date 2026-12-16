@@ -2,7 +2,7 @@
 
 [Ouvrir l'application](https://balloprotel.github.io/english-it-trainer-maalsi/) · [Archive A4 2026](https://github.com/BALLOPROTEL/english-it-trainer-maalsi/tree/archive/maalsi-a4-2026)
 
-Application autonome de révision du vocabulaire anglais métier, sans compte ni serveur applicatif. La version candidate V2.0 couvre A4 et A5. La release stable n'est pas encore publiée.
+Application autonome de révision du vocabulaire anglais métier, sans compte ni serveur applicatif. La V2.0 couvre MAALSI 1 et MAALSI 2. La version 2.0.0 est préparée ; la publication stable reste conditionnelle aux validations de livraison.
 
 | Programme | Mots | Expressions | Définitions | Total | Simulation |
 |---|---:|---:|---:|---:|---:|
@@ -41,3 +41,5 @@ Cloner l'historique complet pour les tests de parité. Modifier les sources, pui
 Branche et PR, contrôles exacts obligatoires, main protégée, aucun contournement. Pas de modification des formulations officielles sans preuve source ; variantes pédagogiques séparées. Pas de publication du PDF pédagogique ni de données personnelles dans Git. Droits de diffusion du contenu à confirmer.
 
 Mes données permet de télécharger un rapport PDF local, sans serveur ; la sauvegarde restaurable JSON reste disponible dans la section technique.
+
+En cas d’ancienne interface mise en cache, utiliser [la page de dépannage](https://balloprotel.github.io/english-it-trainer-maalsi/refresh.html) sans supprimer les données du site. Voir [la checklist de recette](docs/ACCEPTANCE_CHECKLIST.md) et [les réserves de livraison](docs/LOT-10.md).

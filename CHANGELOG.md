@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0 — préparation de livraison (non publié)
+- Métadonnées de version et documentation consolidées après la validation de la PR #27 sur ordinateur et téléphone.
+- Production de référence : 68/68 tests, npm audit 0, rapport CodeQL 0. Réserves explicites dans LOT-10 et notes de release.
+- Aucun changement des catalogues, des moteurs pédagogiques, de la progression, du cache ou des dépendances.
+
 ## 2.0.0-rc.1 — LOT-10 (candidat, non tagué)
 - Recette finale A4/A5 et contrôles de compatibilité supplémentaires.
 - Guide utilisateur, architecture réelle, notes de release, registre des réserves et procédure de nettoyage.
