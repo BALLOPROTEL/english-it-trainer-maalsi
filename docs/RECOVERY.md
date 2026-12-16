@@ -11,3 +11,6 @@ Git ne sauvegarde pas le localStorage de l'utilisateur. Conserver l'origine actu
 
 ## Retour arrière
 Si une migration échoue, conserver l'ancien état intact, signaler l'échec, ne pas supprimer la clé historique. Si le déploiement échoue, restaurer le dernier état validé via PR et vérifier l'URL.
+
+## LOT-06 — Récupération des progressions
+Avant toute restauration, exporter les deux programmes depuis « Mes données ». L'import exige IndexedDB et conserve l'état précédent dans un point de récupération exportable. La migration ne modifie pas les valeurs historiques à la première lecture. Les clés locales sont maintenues à chaque sauvegarde pour permettre le retour au LOT-04. En cas de retour à une version ancienne, les modifications de cette version sont reprises à la prochaine initialisation et l'ancien enregistrement IndexedDB est conservé en récupération interne. Ne jamais effacer les données du navigateur avant export. En cas de conflit, recharger l'onglet ; en cas d'erreur persistante, exporter avant toute manipulation. Les données restent propres à l'origine et au profil du navigateur.
