@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>English IT Trainer - MAALSI A4</title>
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">IT</div>
+        <div>
+          <div class="brand-title">English IT Trainer</div>
+          <div class="brand-subtitle">MAALSI A4 · 126 entrées</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="homeBtn" title="Accueil" aria-label="Retour à l'accueil">⌂</button>
+        <button class="icon-btn" id="themeBtn" title="Changer de thème" aria-label="Changer de thème">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="homeView" class="view">
+      <div class="hero">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow">Préparation ciblée · Anglais métier</span>
+            <h1>Apprends tout le support comme au vrai QCM.</h1>
+            <p>50 mots, 51 expressions listées et 25 définitions issus du document de l’école. Les réponses proposées respectent le format annoncé : une question et quatre choix.</p>
+            <div class="hero-actions">
+              <button class="primary-btn" id="smartStartBtn">Révision intelligente</button>
+              <button class="secondary-btn" id="examStartBtn">Lancer l’examen blanc</button>
+            </div>
+          </div>
+          <aside class="date-card">
+            <span>Test reporté au</span>
+            <strong>17 juillet</strong>
+            <span>Vendredi matin · <b id="countdownText"></b></span>
+          </aside>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <div><h2>Ta progression</h2><p>Enregistrée automatiquement sur cet appareil.</p></div>
+        <button class="ghost-btn" id="resetBtn">Réinitialiser</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Notions maîtrisées</div><div class="stat-value" id="masteredStat">0/126</div><div class="stat-foot">2 bonnes réponses minimum</div></div>
+        <div class="stat-card"><div class="stat-label">Meilleur score</div><div class="stat-value" id="bestStat">—</div><div class="stat-foot">Sur l’examen complet</div></div>
+        <div class="stat-card"><div class="stat-label">À revoir</div><div class="stat-value" id="mistakesStat">0</div><div class="stat-foot">Dernière réponse incorrecte</div></div>
+        <div class="stat-card"><div class="stat-label">Précision globale</div><div class="stat-value" id="accuracyStat">—</div><div class="stat-foot">Toutes les tentatives</div></div>
+      </div>
+
+      <div class="section-title"><div><h2>Choisis ton mode</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
+      <div class="mode-grid">
+        <button class="mode-card" id="smartModeBtn">
+          <div><div class="mode-icon">AI</div><h3>Révision intelligente</h3><p>Priorité aux notions jamais vues ou souvent ratées.</p></div>
+          <div class="mode-meta">15 questions ciblées</div>
+        </button>
+        <button class="mode-card" id="mistakeModeBtn">
+          <div><div class="mode-icon">↻</div><h3>Revoir mes erreurs</h3><p>Un QCM construit uniquement avec tes erreurs récentes.</p></div>
+          <div class="mode-meta" id="mistakeModeMeta">Aucune erreur</div>
+        </button>
+        <button class="mode-card" id="examModeBtn">
+          <div><div class="mode-icon">A</div><h3>Examen blanc</h3><p>125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
+          <div class="mode-meta">Format complet</div>
+        </button>
+        <button class="mode-card" id="libraryBtn">
+          <div><div class="mode-icon">≡</div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
+          <div class="mode-meta">Consulter les 126 entrées</div>
+        </button>
+      </div>
+
+      <div class="section-title"><div><h2>Entraînement personnalisé</h2><p>Choisis une catégorie, un volume et le type de correction.</p></div></div>
+      <div class="setup-card">
+        <div class="setup-grid">
+          <div>
+            <label for="categorySelect">Catégorie</label>
+            <select id="categorySelect">
+              <option value="all">Tout mélanger</option>
+              <option value="word">50 mots métier</option>
+              <option value="expression">50 expressions métier</option>
+              <option value="definition">25 définitions expert</option>
+            </select>
+          </div>
+          <div>
+            <label for="countSelect">Nombre de questions</label>
+            <select id="countSelect">
+              <option value="10">10 questions</option>
+              <option value="20" selected>20 questions</option>
+              <option value="30">30 questions</option>
+              <option value="50">50 questions</option>
+              <option value="all">Toutes disponibles</option>
+            </select>
+          </div>
+          <div>
+            <label>Correction</label>
+            <div class="switch-row"><input type="checkbox" id="instantToggle" checked><span>Immédiate</span></div>
+          </div>
+          <button class="primary-btn" id="customStartBtn">Commencer</button>
+        </div>
+      </div>
+
+      <p class="footer-note">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
+    </section>
+
+    <section id="quizView" class="view hidden">
+      <div class="quiz-shell">
+        <div class="quiz-top">
+          <div class="quiz-top-left">
+            <div class="quiz-mode" id="quizModeTitle">Entraînement</div>
+            <div class="quiz-counter" id="quizCounter">Question 1 sur 20</div>
+          </div>
+          <button class="ghost-btn" id="quitQuizBtn">Quitter</button>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+        <article class="question-card">
+          <div class="question-head">
+            <span class="badge" id="questionBadge">Mot métier</span>
+            <span class="page-ref" id="pageRef">Source : p. 1</span>
+          </div>
+          <div class="question-label" id="questionInstruction">Choisis la traduction anglaise</div>
+          <div class="question-text" id="questionText"></div>
+          <div class="options" id="optionsContainer"></div>
+          <div class="feedback hidden" id="feedbackBox"></div>
+          <div class="quiz-footer">
+            <button class="secondary-btn" id="unknownBtn">Je ne sais pas</button>
+            <div class="quiz-footer-right">
+              <button class="secondary-btn hidden" id="speakBtn">Écouter</button>
+              <button class="primary-btn hidden" id="nextBtn">Question suivante</button>
+            </div>
+          </div>
+          <div class="shortcut-note">Raccourcis : touches 1 à 4 pour répondre · Entrée pour continuer</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="resultView" class="view hidden">
+      <div class="panel">
+        <div class="result-hero">
+          <div class="result-score"><div><strong id="resultScore">0/0</strong><span id="resultPercent">0 %</span></div></div>
+          <div class="result-grade hidden" id="resultGrade">A</div>
+          <h2 id="resultTitle">Session terminée</h2>
+          <p id="resultMessage"></p>
+        </div>
+        <div class="breakdown-grid" id="breakdownGrid"></div>
+        <div id="mistakeSection">
+          <div class="section-title"><div><h2>Réponses à revoir</h2><p>La bonne réponse est affichée sous chaque question.</p></div></div>
+          <div class="mistake-list" id="resultMistakes"></div>
+        </div>
+        <div class="result-actions">
+          <button class="primary-btn" id="retryMistakesBtn">Rejouer mes erreurs</button>
+          <button class="secondary-btn" id="restartBtn">Nouvelle session</button>
+          <button class="ghost-btn" id="resultHomeBtn">Accueil</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="libraryView" class="view hidden">
+      <div class="section-title">
+        <div><h2>Liste complète de révision</h2><p>Les formulations sont celles du support fourni.</p></div>
+        <button class="ghost-btn" id="libraryHomeBtn">Accueil</button>
+      </div>
+      <div class="library-toolbar">
+        <input type="search" id="librarySearch" placeholder="Rechercher en français ou en anglais…">
+        <div class="tabs" id="libraryTabs">
+          <button class="tab active" data-filter="all">Tout</button>
+          <button class="tab" data-filter="word">Mots</button>
+          <button class="tab" data-filter="expression">Expressions</button>
+          <button class="tab" data-filter="definition">Définitions</button>
+        </div>
+      </div>
+      <div class="library-list" id="libraryList"></div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
