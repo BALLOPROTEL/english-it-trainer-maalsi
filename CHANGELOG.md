@@ -59,3 +59,6 @@
 
 ### Correctif de sécurité de la release candidate
 - Remplace le fallback Math.random des identifiants de session par Web Crypto ; anciens identifiants conservés, tests ciblés ajoutés.
+
+### Correction de mise à jour PWA
+- Notification visible en haut des pages, recherche manuelle et page de dépannage en ligne hors cache ancien. Aucun effacement de la progression.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -501,6 +502,9 @@ try{
         workerOverrides.set(workerPath,worker.replace(/const REVISION = "[0-9a-f]{24}";/,'const REVISION = "test-update-09";'));
         await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
         await page.locator('#updateAppBtn').waitFor({state:'visible'});
+        await page.locator('[data-section="library"]').click();
+        assert.equal(await page.locator('#pwaUpdateNotice').isVisible(),true);
+        await page.locator('[data-section="home"]').click();
         await page.locator('#resumeExamBtn').click();
         assert.equal(await page.locator('#updateAppBtn').isVisible(),false);
         assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 125');
@@ -585,6 +589,47 @@ try{
         assert.equal(await page.locator('#learningView').isVisible(),true);
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
+    });
+    if(entry==='index.html')await test('Récupération de la version LOT-09 réellement précachée sur mobile',async()=>{
+      const context=await browser.newContext({viewport:{width:390,height:844}});
+      const oldRef='5925ed716f800b9c296637dd48cace7c148db63a';
+      try{
+        for(const name of ['index.html','sw.js'])workerOverrides.set(name,execFileSync('git',['show',oldRef+':'+name],{cwd:root,maxBuffer:2e6}));
+        const page=await context.newPage(),errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.match(await page.locator('#programSubtitle').textContent(),/MAALSI A5/);
+        await page.locator('#examStartBtn').click();
+        await page.locator('#unknownBtn').click();
+        await page.locator('#quitQuizBtn').click();
+        const a5key=key+':maalsi-a5-2027';
+        const before=await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),[key,a5key]);
+        assert.equal(JSON.parse(before[1]).activeExam.selected.length,1);
+        await page.evaluate(async()=>{await caches.open('other-project-sentinel');});
+        workerOverrides.delete('index.html');workerOverrides.delete('sw.js');
+        await page.reload();
+        assert.match(await page.locator('#programSubtitle').textContent(),/MAALSI A5/);
+        await page.goto(url+'refresh.html');
+        assert.equal(await page.locator('#refreshBtn').isVisible(),true);
+        await Promise.all([page.waitForURL('**/index.html#home',{timeout:45000}),page.locator('#refreshBtn').click()]);
+        await page.waitForFunction(()=>document.querySelector('#programSubtitle')?.textContent.includes('MAALSI 2'));
+        assert.equal(await page.locator('#programSelect').inputValue(),'maalsi-a5-2027');
+        assert.deepEqual(await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),[key,a5key]),before);
+        assert.equal(await page.locator('[data-section="data"]').isVisible(),true);
+        await page.locator('[data-section="data"]').click();
+        assert.equal(await page.locator('#exportPdfBtn').isVisible(),true);
+        await page.locator('[data-section="home"]').click();
+        await page.locator('#resumeExamBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 150');
+        await page.locator('#quitQuizBtn').click();
+        const keys=await page.evaluate(()=>caches.keys());
+        assert.ok(keys.includes('other-project-sentinel'));
+        assert.deepEqual(errors,[]);
+      }finally{workerOverrides.delete('index.html');workerOverrides.delete('sw.js');await context.close();}
     });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
