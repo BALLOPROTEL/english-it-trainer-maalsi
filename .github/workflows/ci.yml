@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'feat/lot-07-ux-ui']
+    branches: [main, 'feat/lot-08-language-practice']
 permissions:
   contents: read
 jobs:
