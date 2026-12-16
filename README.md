@@ -11,7 +11,7 @@ Ouvrir index.html à la racine dans un navigateur, ou utiliser GitHub Pages. L'a
 
 ## Développement (Node.js 22 récent)
 ```sh
-npm install
+npm ci
 npm run dev
 npm test
 npm run build
