@@ -8,33 +8,41 @@
   <link rel="stylesheet" href="./styles/app.css">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Aller au contenu</a>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-mark">IT</div>
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div>
         <div>
           <div class="brand-title">English IT Trainer</div>
           <div class="brand-subtitle" id="programSubtitle">MAALSI A4 · 126 entrées</div>
         </div>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="homeBtn" title="Accueil" aria-label="Retour à l'accueil">⌂</button>
-        <button class="icon-btn" id="themeBtn" title="Changer de thème" aria-label="Changer de thème">◐</button>
+        <button class="icon-btn" id="homeBtn" title="Accueil" aria-label="Retour à l'accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg></button>
+        <button class="icon-btn" id="themeBtn" title="Changer de thème" aria-label="Activer le thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg></button>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
     <div class="program-switch" id="programSwitch">
       <label for="programSelect">Programme de révision</label>
       <select id="programSelect" aria-label="Programme de révision"></select>
     </div>
+    <nav id="mainNav" class="main-nav" aria-label="Navigation principale">
+      <button type="button" data-section="home" aria-current="page">Accueil</button>
+      <button type="button" data-section="learning">Apprendre</button>
+      <button type="button" data-section="modes">Examens et QCU</button>
+      <button type="button" data-section="library">Bibliothèque</button>
+      <button type="button" data-section="data">Mes données</button>
+    </nav>
     <section id="homeView" class="view">
       <div class="hero">
         <div class="hero-grid">
           <div>
-            <span class="eyebrow">Préparation ciblée · Anglais métier</span>
-            <h1>Apprends tout le support comme au vrai QCM.</h1>
+            <span class="eyebrow">Anglais métier · MAALSI</span>
+            <h1 tabindex="-1" id="homeHeading">Ton espace de révision</h1>
             <p id="programIntro">50 mots, 51 expressions listées et 25 définitions issus du document de l’école. Les réponses proposées respectent le format annoncé : une question et quatre choix.</p>
             <div class="hero-actions">
               <button class="primary-btn" id="smartStartBtn">Révision intelligente</button>
@@ -43,7 +51,7 @@
             </div>
           </div>
           <aside class="date-card">
-            <span>Test reporté au</span>
+            <span>Date de l’examen</span>
             <strong id="examDateLabel">17 juillet</strong>
             <span><span id="examDateNote">Vendredi matin</span> · <b id="countdownText"></b></span>
           </aside>
@@ -51,7 +59,7 @@
       </div>
 
       <div class="section-title">
-        <div><h2>Ta progression</h2><p>Enregistrée automatiquement sur cet appareil.</p></div>
+        <div><h2 id="progressHeading">Ta progression</h2><p>Enregistrée automatiquement sur cet appareil.</p></div>
         <button class="ghost-btn" id="resetBtn">Réinitialiser</button>
       </div>
       <div class="stats-grid">
@@ -61,8 +69,8 @@
         <div class="stat-card"><div class="stat-label">Précision globale</div><div class="stat-value" id="accuracyStat">—</div><div class="stat-foot">Toutes les tentatives</div></div>
       </div>
 
-      <section class="learning-panel" aria-label="Plan de révision">
-        <h2>Mon plan de révision</h2>
+      <section class="learning-panel" id="learningSection" aria-labelledby="learningHeading">
+        <h2 tabindex="-1" id="learningHeading">Mon plan de révision</h2>
         <div class="learning-grid">
           <div><span>À réviser</span><strong id="learningDue">0</strong></div>
           <div><span>Nouvelles notions</span><strong id="learningNew">0</strong></div>
@@ -83,26 +91,26 @@
           <button class="secondary-btn" id="flashStartBtn">Commencer les flashcards</button>
         </div>
       </section>
-      <div class="section-title"><div><h2>Choisis ton mode</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
-      <div class="mode-grid">
+      <div class="section-title"><div><h2 id="modesHeading" tabindex="-1">Examens et entraînements</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
+      <div class="mode-grid" id="modesSection">
         <button class="mode-card" id="smartModeBtn">
-          <div><div class="mode-icon">AI</div><h3>Révision intelligente</h3><p>Priorité aux notions jamais vues ou souvent ratées.</p></div>
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Révision intelligente</h3><p>Priorité aux notions jamais vues ou souvent ratées.</p></div>
           <div class="mode-meta">15 questions ciblées</div>
         </button>
         <button class="mode-card" id="mistakeModeBtn">
-          <div><div class="mode-icon">↻</div><h3>Revoir mes erreurs</h3><p>Un QCM construit uniquement avec tes erreurs récentes.</p></div>
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11a9 9 0 1 1 3 7M3 4v7h7"/></svg></div><h3>Revoir mes erreurs</h3><p>Un QCM construit uniquement avec tes erreurs récentes.</p></div>
           <div class="mode-meta" id="mistakeModeMeta">Aucune erreur</div>
         </button>
         <button class="mode-card" id="examModeBtn">
-          <div><div class="mode-icon">A</div><h3>Examen blanc</h3><p id="examModeDescription">125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg></div><h3>Examen blanc</h3><p id="examModeDescription">125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
           <div class="mode-meta" id="examModeMeta">Format complet</div>
         </button>
         <button class="mode-card" id="exhaustiveModeBtn">
-          <div><div class="mode-icon">∞</div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></svg></div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>
           <div class="mode-meta" id="exhaustiveModeMeta"></div>
         </button>
         <button class="mode-card" id="libraryBtn">
-          <div><div class="mode-icon">≡</div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
           <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
         </button>
       </div>
@@ -131,15 +139,15 @@
             </select>
           </div>
           <div>
-            <label>Correction</label>
+            <label for="instantToggle">Correction</label>
             <div class="switch-row"><input type="checkbox" id="instantToggle" checked><span>Immédiate</span></div>
           </div>
           <button class="primary-btn" id="customStartBtn">Commencer</button>
         </div>
       </div>
 
-      <section class="storage-panel" aria-label="Sauvegarde et historique">
-        <h2>Mes données</h2>
+      <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
+        <h2 id="dataHeading" tabindex="-1">Mes données</h2>
         <p id="storageStatus" role="status">Initialisation du stockage…</p>
         <div class="storage-actions">
           <button class="secondary-btn" id="exportBackupBtn">Exporter A4 et A5</button>
@@ -160,19 +168,19 @@
         <div class="quiz-top">
           <div class="quiz-top-left">
             <div class="quiz-mode" id="quizModeTitle">Entraînement</div>
-            <div class="quiz-counter" id="quizCounter">Question 1 sur 20</div>
+            <div class="quiz-counter" id="quizCounter" aria-live="polite">Question 1 sur 20</div>
           </div>
           <button class="ghost-btn" id="quitQuizBtn">Quitter</button>
         </div>
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-track" id="quizProgress" role="progressbar" aria-label="Progression du questionnaire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
 
         <article class="question-card">
           <div class="question-head">
-            <span class="badge" id="questionBadge">Mot métier</span>
+            <span class="question-category" id="questionBadge">Mot métier</span>
             <span class="page-ref" id="pageRef">Source : p. 1</span>
           </div>
           <div class="question-label" id="questionInstruction">Choisis la traduction anglaise</div>
-          <div class="question-text" id="questionText"></div>
+          <h2 class="question-text" id="questionText" tabindex="-1"></h2>
           <div class="options" id="optionsContainer"></div>
           <div id="flashControls" class="flash-controls hidden">
             <button class="primary-btn" id="flashRevealBtn">Révéler la réponse</button>
@@ -185,7 +193,7 @@
               <button class="secondary-btn" data-rating="easy">Facile</button>
             </div>
           </div>
-          <div class="feedback hidden" id="feedbackBox"></div>
+          <div class="feedback hidden" id="feedbackBox" role="status"></div>
           <div class="quiz-footer">
             <button class="secondary-btn" id="unknownBtn">Je ne sais pas</button>
             <div class="quiz-footer-right">
@@ -203,7 +211,7 @@
         <div class="result-hero">
           <div class="result-score"><div><strong id="resultScore">0/0</strong><span id="resultPercent">0 %</span></div></div>
           <div class="result-grade hidden" id="resultGrade">A</div>
-          <h2 id="resultTitle">Session terminée</h2>
+          <h2 id="resultTitle" tabindex="-1">Session terminée</h2>
           <p id="resultMessage"></p>
         </div>
         <div class="breakdown-grid" id="breakdownGrid"></div>
@@ -225,24 +233,24 @@
 
     <section id="libraryView" class="view hidden">
       <div class="section-title">
-        <div><h2>Liste complète de révision</h2><p>Les formulations sont celles du support fourni.</p></div>
+        <div><h2 id="libraryHeading" tabindex="-1">Bibliothèque</h2><p>Les formulations sont celles du support fourni.</p></div>
         <button class="ghost-btn" id="libraryHomeBtn">Accueil</button>
       </div>
       <div class="library-toolbar">
-        <input type="search" id="librarySearch" placeholder="Rechercher en français ou en anglais…">
-        <div class="tabs" id="libraryTabs">
-          <button class="tab active" data-filter="all">Tout</button>
-          <button class="tab" data-filter="word">Mots</button>
-          <button class="tab" data-filter="expression">Expressions</button>
-          <button class="tab" data-filter="definition">Définitions</button>
-          <button class="tab hidden" data-filter="new" id="newLibraryTab">Nouveautés A5</button>
+        <input type="search" aria-label="Rechercher dans la bibliothèque" id="librarySearch" placeholder="Rechercher en français ou en anglais…">
+        <div class="tabs" id="libraryTabs" role="group" aria-label="Filtrer les notions">
+          <button class="tab active" data-filter="all" aria-pressed="true">Tout</button>
+          <button class="tab" data-filter="word" aria-pressed="false">Mots</button>
+          <button class="tab" data-filter="expression" aria-pressed="false">Expressions</button>
+          <button class="tab" data-filter="definition" aria-pressed="false">Définitions</button>
+          <button class="tab hidden" data-filter="new" aria-pressed="false" id="newLibraryTab">Nouveautés A5</button>
         </div>
       </div>
       <div class="library-list" id="libraryList"></div>
     </section>
   </main>
 
-  <div class="toast hidden" id="toast"></div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./main.js"></script>
 </body>
