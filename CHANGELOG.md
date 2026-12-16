@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-06
+## Unreleased — V2.0 / LOT-05
+- Répétition espacée locale et déterministe, plan quotidien et objectifs configurables.
+- Flashcards avec rappel actif et autoévaluation indépendante des scores QCU.
+- Échéances par notion, inclusion dans les sauvegardes et tests de couverture.
+
+## LOT-06
 - IndexedDB versionné, migration sans réécriture initiale, journal local compatible A4/A5.
 - Historique des sessions terminées, export JSON, import validé et point de récupération.
 - Détection des modifications concurrentes et repli explicite en cas d'indisponibilité.

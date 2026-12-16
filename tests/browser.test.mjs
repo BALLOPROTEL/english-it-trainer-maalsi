@@ -249,5 +249,58 @@ try{
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await test('Répétition espacée et flashcards isolées : '+entry,async()=>{
+      const context=await browser.newContext();
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        assert.equal(await page.locator('#learningDue').textContent(),'2');
+        assert.equal(await page.locator('#learningNew').textContent(),'124');
+        await page.locator('#reviewGoal').selectOption('5');
+        await page.locator('#flashStartBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 5');
+        assert.equal(await page.locator('#optionsContainer').isVisible(),false);
+        for(let i=1;i<=5;i++){
+          assert.equal(await page.locator('#flashAnswer').isVisible(),false);
+          assert.equal(await page.locator('#flashRatings').isVisible(),false);
+          await page.locator('#flashRevealBtn').click();
+          assert.equal(await page.locator('#flashAnswer').isVisible(),true);
+          await page.locator('[data-rating="'+(i===1?'again':'good')+'"]').click();
+          if(i<5)await page.waitForFunction(n=>document.querySelector('#quizCounter').textContent==='Question '+n+' sur 5',i+1);
+        }
+        await page.locator('#resultScore').waitFor({state:'visible'});
+        assert.equal(await page.locator('#resultScore').textContent(),'4/5');
+        assert.match(await page.locator('#resultMessage').textContent(),/Autoévaluation/);
+        const state=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+        assert.deepEqual(state.stats,seed.stats);assert.equal(state.bestExam,111);
+        assert.equal(state.learning.goal,5);assert.equal(Object.keys(state.learning.cards).length,5);
+        assert.equal(state.learning.cards.e51.stage,0);
+        assert.equal(state.learning.cards.e51.dueAt-state.learning.cards.e51.lastReviewedAt,600000);
+        assert.match(state.history[0].title,/Flashcards/);
+        await page.locator('#resultHomeBtn').click();
+        assert.equal(await page.locator('#learningToday').textContent(),'5/5');
+        const original=await page.evaluate(k=>localStorage.getItem(k),key);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('#learningNew').textContent(),'151');
+        assert.equal(await page.locator('#reviewGoal').inputValue(),'15');
+        await page.locator('#dailyStartBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 15');
+        await page.locator('#unknownBtn').click();
+        await page.locator('#quitQuizBtn').click();
+        assert.equal(await page.locator('#learningToday').textContent(),'1/15');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.reload();await page.waitForFunction(()=>document.querySelector('#learningToday').textContent==='1/15');
+        await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        assert.equal(await page.locator('#reviewGoal').inputValue(),'5');
+        assert.equal(await page.locator('#learningToday').textContent(),'5/5');
+        assert.equal(await page.locator('#bestStat').textContent(),'111/125');
+        await page.locator('#flashScope').selectOption('all');
+        await page.locator('#flashStartBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 126');
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

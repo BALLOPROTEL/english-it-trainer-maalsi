@@ -1,9 +1,10 @@
-import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions, itemDifficulty } from "../core/quiz-engine.js";
+import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions } from "../core/quiz-engine.js";
 import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-engine.js";
 import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText } from "../services/speech.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
+import { readLearning, recordLearningReview, learningOverview, learningStatus, planLearning, LEARNING_GOALS } from "../core/learning-engine.js";
 
 export function mountApp(entries) {
     const programs = preparePrograms(entries);
@@ -45,7 +46,8 @@ export function mountApp(entries) {
         title: options.title || "Entraînement",
         exam: !!options.exam,
         immediate: options.immediate !== false,
-        questions: buildQuestions(items, DATA),
+        flash:!!options.flash,
+        questions: options.flash ? items.map(item=>({item,options:[]})) : buildQuestions(items, DATA),
         index: 0,
         answers: [],
         locked: false
@@ -62,8 +64,23 @@ export function mountApp(entries) {
     }
 
     function startSmart() {
-      const selected = [...DATA].sort((a, b) => itemDifficulty(a, appState.stats) - itemDifficulty(b, appState.stats)).slice(0, 15);
-      startQuiz(shuffle(selected), { title: "Révision intelligente · 15 questions", immediate: true });
+      const selected=planLearning(DATA,appState,15);
+      if(!selected.length){toast("Aucune révision échue ou nouvelle notion. Tu peux choisir un entraînement libre.");return;}
+      startQuiz(selected,{title:"Révision intelligente · "+selected.length+" questions",immediate:true});
+    }
+
+    function startDaily() {
+      const o=learningOverview(DATA,appState);
+      const selected=planLearning(DATA,appState,o.reviewedToday>=o.goal?o.goal:o.goal-o.reviewedToday);
+      if(!selected.length){toast("Toutes les notions sont à jour. Reviens à la prochaine échéance.");return;}
+      startQuiz(selected,{title:"Révision du jour · "+selected.length+" questions",immediate:true});
+    }
+
+    function startFlashcards() {
+      const all=$("flashScope").value==="all";
+      const items=planLearning(DATA,appState,all?DATA.length:readLearning(appState).goal,Date.now(),all);
+      if(!items.length){toast("Aucune carte à réviser maintenant. Choisis toutes les notions pour t’entraîner librement.");return;}
+      startQuiz(items,{title:"Flashcards · autoévaluation · "+items.length+" cartes",immediate:true,flash:true});
     }
 
     function startExam() {
@@ -108,6 +125,20 @@ export function mountApp(entries) {
       $("nextBtn").classList.add("hidden");
       $("speakBtn").classList.add("hidden");
       $("unknownBtn").disabled = false;
+      $("unknownBtn").classList.toggle("hidden",!!quiz.flash);
+      $("optionsContainer").classList.toggle("hidden",!!quiz.flash);
+      $("flashControls").classList.toggle("hidden",!quiz.flash);
+      $("flashRevealBtn").classList.remove("hidden");
+      $("flashAnswer").textContent="";
+      $("flashAnswer").classList.add("hidden");
+      $("flashRatings").classList.add("hidden");
+      quiz.revealed=false;
+      document.querySelector(".shortcut-note").classList.toggle("hidden",!!quiz.flash);
+      if(quiz.flash){
+        $("questionInstruction").textContent="Retrouve la réponse de mémoire, puis révèle-la.";
+        $("optionsContainer").replaceChildren();
+        return;
+      }
 
       const container = $("optionsContainer");
       container.innerHTML = "";
@@ -136,18 +167,35 @@ export function mountApp(entries) {
       appState.stats[item.id] = s;
     }
 
-    function answerCurrent(selected, clickedBtn = null) {
-      if (!quiz || quiz.locked) return;
+    function revealFlashcard() {
+      if(!quiz?.flash||quiz.locked||quiz.revealed)return;
+      quiz.revealed=true;
+      const item=quiz.questions[quiz.index].item;
+      $("flashAnswer").textContent=answerFor(item)+(item.frTerm?" · "+item.frTerm:"");
+      $("flashAnswer").classList.remove("hidden");
+      $("flashRevealBtn").classList.add("hidden");
+      $("flashRatings").classList.remove("hidden");
+      $("speakBtn").classList.remove("hidden");
+    }
+
+    function rateFlashcard(rating) {
+      if(!quiz?.flash||!quiz.revealed||quiz.locked)return;
+      answerCurrent(rating==="again"?null:answerFor(quiz.questions[quiz.index].item),null,rating);
+    }
+
+    function answerCurrent(selected, clickedBtn = null, rating = null) {
+      if (!quiz || quiz.locked || (quiz.flash&&(!quiz.revealed||!rating))) return;
       quiz.locked = true;
       const q = quiz.questions[quiz.index];
       const correctAnswer = answerFor(q.item);
       const correct = selected === correctAnswer;
       quiz.answers.push({ item: q.item, selected, correct });
-      updateItemStats(q.item, correct);
+      if(!quiz.flash) updateItemStats(q.item, correct);
+      appState.learning=recordLearningReview(appState,q.item.id,rating||(correct?"good":"again"));
       if (quiz.exam) appState.activeExam = snapshotExam(program,quiz);
       persistProgress();
       $("unknownBtn").disabled = true;
-      if (quiz.exam) {
+      if (quiz.exam || quiz.flash) {
         nextQuestion();
         return;
       }
@@ -200,7 +248,7 @@ export function mountApp(entries) {
       $("resultTitle").textContent = percent >= 80 ? "Très bonne session" : percent >= 60 ? "Bonne base, continue" : "Encore quelques tours et ça va rentrer";
       $("resultMessage").textContent = quiz.exam
         ? (program.exam.status === "provisional" ? "Simulation A5 : barème sur 150, format à confirmer auprès du CESI." : "Barème A4 historique : 100/75/50 bonnes réponses.")
-        : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
+        : quiz.flash ? "Autoévaluation enregistrée dans le planning de mémorisation, sans modifier tes statistiques QCU." : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
       if (quiz.exam && total === program.exam.total) {
         const grade = result.grade;
@@ -276,9 +324,24 @@ export function mountApp(entries) {
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
       renderHistory();
+      renderLearning();
       const saved=restoreExam(program,appState.activeExam);
       $("resumeExamBtn").classList.toggle("hidden",!saved);
       if(saved) $("resumeExamBtn").textContent="Reprendre l’examen ("+saved.answers.length+"/"+saved.questions.length+" réponses)";
+    }
+
+    function renderLearning() {
+      const o=learningOverview(DATA,appState);
+      $("learningDue").textContent=o.due;
+      $("learningNew").textContent=o.new;
+      $("learningRetained").textContent=o.retained+"/"+DATA.length;
+      $("learningToday").textContent=o.reviewedToday+"/"+o.goal;
+      $("reviewGoal").value=String(o.goal);
+      $("dailyProgress").max=o.goal;
+      $("dailyProgress").value=Math.min(o.reviewedToday,o.goal);
+      $("learningNext").textContent=o.nextDue===null?"Aucune échéance future enregistrée.":"Prochaine échéance future : "+new Date(o.nextDue).toLocaleString("fr-FR");
+      $("dailyStartBtn").disabled=o.due+o.new===0;
+      $("dailyStartBtn").textContent=o.reviewedToday>=o.goal?"Objectif atteint · Réviser davantage":"Réviser aujourd’hui";
     }
 
     function renderHistory() {
@@ -368,6 +431,10 @@ export function mountApp(entries) {
         div.innerHTML = `<div><h3></h3><div class="library-answer"></div><div class="library-meta">${TYPE_LABELS[item.type]} · page ${pageLabel(item)}</div></div><button class="icon-btn" title="Écouter la réponse">▶</button>`;
         div.querySelector("h3").textContent = heading;
         div.querySelector(".library-answer").textContent = secondary;
+        const ls=learningStatus(item,appState);
+        const info=document.createElement("div");info.className="library-meta";
+        info.textContent=ls.kind==="new"?"Jamais révisée":ls.kind==="legacy"?"À replanifier (historique sans date)":ls.kind==="due"?"Révision échue":"Niveau "+ls.card.stage+" · prochaine révision "+new Date(ls.card.dueAt).toLocaleString("fr-FR");
+        div.querySelector(".library-meta").after(info);
         if (item.definitionFr) {
           const detail = document.createElement("p");
           detail.className = "library-definition-fr";
@@ -454,6 +521,11 @@ export function mountApp(entries) {
     $("programSelect").addEventListener("change", event=>selectProgram(event.target.value));
 
     $("smartStartBtn").addEventListener("click", startSmart);
+    $("dailyStartBtn").addEventListener("click",startDaily);
+    $("flashStartBtn").addEventListener("click",startFlashcards);
+    $("flashRevealBtn").addEventListener("click",revealFlashcard);
+    $("flashRatings").addEventListener("click",event=>{const btn=event.target.closest("[data-rating]");if(btn)rateFlashcard(btn.dataset.rating);});
+    $("reviewGoal").addEventListener("change",()=>{const goal=Number($("reviewGoal").value);if(!LEARNING_GOALS.includes(goal))return;appState.learning={...readLearning(appState),goal};persistProgress();renderLearning();});
     $("smartModeBtn").addEventListener("click", startSmart);
     $("examStartBtn").addEventListener("click", startExam);
     $("resumeExamBtn").addEventListener("click", resumeExam);
@@ -509,7 +581,7 @@ export function mountApp(entries) {
     });
 
     document.addEventListener("keydown", (event) => {
-      if (!$("quizView").classList.contains("hidden") && quiz) {
+      if (!$("quizView").classList.contains("hidden") && quiz && !quiz.flash) {
         if (["1", "2", "3", "4"].includes(event.key) && !quiz.locked) {
           const btn = document.querySelectorAll(".option-btn")[Number(event.key) - 1];
           btn?.click();
@@ -520,6 +592,13 @@ export function mountApp(entries) {
         }
       }
     });
+
+    function refreshLearningWhenHome(){
+      if(!document.querySelector("main").inert && !$("homeView").classList.contains("hidden"))renderLearning();
+    }
+    window.addEventListener("focus",refreshLearningWhenHome);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
+    setInterval(refreshLearningWhenHome,60000);
 
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
