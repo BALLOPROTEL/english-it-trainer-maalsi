@@ -1,0 +1,7 @@
+name: English IT Trainer source analysis
+paths:
+  - src
+  - scripts
+paths-ignore:
+  - dist
+  - node_modules

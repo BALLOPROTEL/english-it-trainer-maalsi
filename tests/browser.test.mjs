@@ -9,7 +9,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const data=JSON.parse(await fs.readFile(path.join(root,'src/data/catalogue/maalsi-a4-2026.json'),'utf8'));
 const key='maalsi-english-qcm-v1';
 const seed={stats:{w01:{attempts:4,correct:4,lastWrong:false,streak:4},e51:{attempts:1,correct:0,lastWrong:true,streak:0}},bestExam:111,theme:'dark'};
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png'};
+const workerOverrides=new Map();
 const server=createServer(async(req,res)=>{
   try{
     const pathname=new URL(req.url,'http://localhost').pathname;
@@ -18,8 +19,8 @@ const server=createServer(async(req,res)=>{
     const relative=pathname.slice(prefix.length)||'index.html';
     const target=path.resolve(root,relative);
     if(!target.startsWith(root)){res.writeHead(403).end();return;}
-    const body=await fs.readFile(target);
-    res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream'}).end(body);
+    const body=workerOverrides.has(relative)?workerOverrides.get(relative):await fs.readFile(target);
+    res.writeHead(200,{'Content-Type':types[path.extname(target)]||'application/octet-stream','Cache-Control':'no-store'}).end(body);
   }catch{res.writeHead(404).end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -433,6 +434,70 @@ try{
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
+    });
+    await test('PWA installable, offline, mise à jour et intégrité des données : '+entry,async()=>{
+      const context=await browser.newContext();
+      const workerPath=entry.replace('index.html','sw.js');
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+        await page.waitForFunction(()=>document.querySelector('#pwaStatus').textContent.includes('Prêt pour'));
+        const manifest=await page.evaluate(async()=>await (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+        assert.equal(manifest.display,'standalone');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');
+        for(const icon of manifest.icons){
+          const size=await page.evaluate(async src=>{const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];},icon.src);
+          assert.equal(size.join('x'),icon.sizes);
+        }
+        assert.ok(await page.locator('meta[http-equiv="Content-Security-Policy"]').count());
+        await page.evaluate(()=>{window.installInvoked=false;const event=new Event('beforeinstallprompt',{cancelable:true});event.prompt=async()=>{window.installInvoked=true;};event.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(event);});
+        await page.locator('#installAppBtn').click();
+        assert.equal(await page.evaluate(()=>window.installInvoked),true);
+        await page.locator('#examStartBtn').click();
+        await page.locator('#unknownBtn').click();
+        await page.locator('#quitQuizBtn').click();
+        const previous=await page.evaluate(k=>localStorage.getItem(k),key);
+        assert.equal(JSON.parse(previous).activeExam.selected.length,1);
+        await page.evaluate(async()=>{await caches.open('other-project-sentinel');});
+        const cacheKeys=await page.evaluate(()=>caches.keys());
+        const scope=await page.evaluate(async()=>(await navigator.serviceWorker.ready).scope);
+        const prefix='english-it-static:'+scope+':';
+        assert.equal(cacheKeys.filter(k=>k.startsWith(prefix)).length,1);
+        const cacheName=cacheKeys.find(k=>k.startsWith(prefix));
+        const entries=await page.evaluate(async n=>(await (await caches.open(n)).keys()).map(r=>r.url),cacheName);
+        assert.ok(entries.some(s=>s.endsWith('/index.html')));
+        assert.ok(entries.every(s=>s.startsWith(scope)));
+        assert.ok(entries.every(s=>!/backup|api\/|localStorage|indexedDB/i.test(s)));
+        await context.setOffline(true);
+        await page.reload();await page.waitForFunction(()=>document.querySelector('#pwaStatus').textContent.includes('Hors connexion'));
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),previous);
+        await page.locator('#resumeExamBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 125');
+        await page.locator('#quitQuizBtn').click();
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        await page.locator('#libraryBtn').click();assert.equal(await page.locator('.library-item').count(),151);
+        await page.locator('#libraryHomeBtn').click();await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        await context.setOffline(false);
+        const worker=await fs.readFile(path.join(root,workerPath),'utf8');
+        assert.match(worker,/const REVISION = "[0-9a-f]{24}";/);
+        workerOverrides.set(workerPath,worker.replace(/const REVISION = "[0-9a-f]{24}";/,'const REVISION = "test-update-09";'));
+        await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update();});
+        await page.locator('#updateAppBtn').waitFor({state:'visible'});
+        await page.locator('#resumeExamBtn').click();
+        assert.equal(await page.locator('#updateAppBtn').isVisible(),false);
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 125');
+        await page.locator('#quitQuizBtn').click();
+        page.once('dialog',d=>d.accept());
+        await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#updateAppBtn').click()]);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),previous);
+        const after=await page.evaluate(()=>caches.keys());
+        assert.equal(after.filter(k=>k.startsWith(prefix)).length,1);
+        assert.ok(after.includes(prefix+'test-update-09'));assert.ok(after.includes('other-project-sentinel'));
+        assert.match(await page.locator('#resumeExamBtn').textContent(),/1\/125/);
+        assert.deepEqual(errors,[]);
+      }finally{workerOverrides.delete(workerPath);await context.close();}
     });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
