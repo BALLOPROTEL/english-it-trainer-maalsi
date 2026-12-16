@@ -37,6 +37,7 @@ try{
             await page.locator('#librarySearch').fill('SWOT');
             assert.ok(await page.locator('.library-item').count()>0);
             await page.locator('#libraryHomeBtn').click();
+            await page.locator('[data-section="learning"]').click();
             await page.locator('#languageCategory').selectOption('word');
             await page.locator('#languageCount').selectOption('5');
             await page.locator('#typedStartBtn').click();

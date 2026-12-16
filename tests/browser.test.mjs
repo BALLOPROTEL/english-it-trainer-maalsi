@@ -45,6 +45,7 @@ try{
         await page.locator('#librarySearch').fill('Wireframe');
         assert.equal(await page.locator('.library-item').count(),1);
         await page.locator('#libraryHomeBtn').click();
+        await page.locator('[data-section="modes"]').click();
         await page.locator('#mistakeModeBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 1/);
         assert.equal(await page.locator('.option-btn').count(),4);
@@ -61,6 +62,7 @@ try{
         await page.locator('#smartStartBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 15/);
         await page.locator('#quitQuizBtn').click();
+        await page.locator('[data-section="modes"]').click();
         await page.locator('#categorySelect').selectOption('word');
         await page.locator('#countSelect').selectOption('10');
         await page.locator('#customStartBtn').click();
@@ -113,6 +115,7 @@ try{
         await page.locator('#programSelect').selectOption('maalsi-a5-2027');
         assert.equal(await page.locator('.library-item').count(),151);
         await page.locator('#libraryHomeBtn').click();
+        await page.locator('[data-section="modes"]').click();
         await page.locator('#categorySelect').selectOption('new');
         await page.locator('#countSelect').selectOption('all');
         await page.locator('#customStartBtn').click();
@@ -136,6 +139,7 @@ try{
         assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
         await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        await page.locator('[data-section="data"]').click();
         page.once('dialog',d=>d.accept()); await page.locator('#resetBtn').click();
         assert.equal(await page.locator('#mistakesStat').textContent(),'0');
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
@@ -190,6 +194,7 @@ try{
         assert.equal(Object.values(state.stats).reduce((s,x)=>s+x.attempts,0),125);
         await page.locator('#resultHomeBtn').click();
         assert.equal(await page.locator('#resumeExamBtn').isVisible(),false);
+        await page.locator('[data-section="modes"]').click();
         await page.locator('#exhaustiveModeBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 126/);
         assert.deepEqual(errors,[]);
@@ -217,6 +222,7 @@ try{
         await page.reload();await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),legacyRaw);
         assert.deepEqual(await getRecords(),first);
+        await page.locator('[data-section="modes"]').click();
         await page.locator('#mistakeModeBtn').click();
         await page.locator('#unknownBtn').click();await page.locator('#nextBtn').click();
         await page.locator('#resultScore').waitFor({state:'visible'});
@@ -224,6 +230,7 @@ try{
         assert.match(await page.locator('#historyCount').textContent(),/1 session/);
         const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
         assert.equal(saved.history.length,1);assert.equal(saved.history[0].score,0);
+        await page.locator('[data-section="data"]').click();await page.locator('#technicalBackup summary').click();
         const downloadPromise=page.waitForEvent('download');await page.locator('#exportBackupBtn').click();const download=await downloadPromise;
         const backup=JSON.parse(await fs.readFile(await download.path(),'utf8'));
         assert.equal(backup.version,1);assert.deepEqual(backup.programs['maalsi-a4-2026'],saved);
@@ -240,6 +247,7 @@ try{
         await page.locator('#programSelect').selectOption('maalsi-a4-2026');
         assert.equal(await page.locator('#bestStat').textContent(),'120/125');
         assert.equal(await page.locator('#previousBackupBtn').isDisabled(),false);
+        await page.locator('[data-section="data"]').click();if(!await page.locator('#technicalBackup').evaluate(el=>el.open))await page.locator('#technicalBackup summary').click();
         const prevPromise=page.waitForEvent('download');await page.locator('#previousBackupBtn').click();const previous=JSON.parse(await fs.readFile(await (await prevPromise).path(),'utf8'));
         assert.deepEqual(previous.programs['maalsi-a4-2026'],saved);
         await page.reload();await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
@@ -259,6 +267,7 @@ try{
         await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
         assert.equal(await page.locator('#learningDue').textContent(),'2');
         assert.equal(await page.locator('#learningNew').textContent(),'124');
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#reviewGoal').selectOption('5');
         await page.locator('#flashStartBtn').click();
         assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 5');
@@ -286,6 +295,7 @@ try{
         await page.locator('#programSelect').selectOption('maalsi-a5-2027');
         assert.equal(await page.locator('#learningNew').textContent(),'151');
         assert.equal(await page.locator('#reviewGoal').inputValue(),'15');
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#dailyStartBtn').click();
         assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 15');
         await page.locator('#unknownBtn').click();
@@ -297,6 +307,7 @@ try{
         assert.equal(await page.locator('#reviewGoal').inputValue(),'5');
         assert.equal(await page.locator('#learningToday').textContent(),'5/5');
         assert.equal(await page.locator('#bestStat').textContent(),'111/125');
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#flashScope').selectOption('all');
         await page.locator('#flashStartBtn').click();
         assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 126');
@@ -345,7 +356,9 @@ try{
         assert.equal(await page.locator('#themeBtn').getAttribute('aria-label'),'Activer le thème clair');
         await page.locator('[data-section="home"]').click();
         for(const row of await contrast())assert.ok(row.ratio>=4.5,row.selector+' dark '+row.ratio);
+        await page.locator('[data-section="learning"]').click();
         assert.ok((await page.locator('#dailyStartBtn').boundingBox()).height>=44);
+        await page.locator('[data-section="home"]').click();
         await page.locator('#smartStartBtn').click();
         assert.equal(await page.locator('#mainNav').isVisible(),false);
         assert.equal(await page.locator('#quizProgress').getAttribute('aria-valuenow'),'0');
@@ -375,6 +388,7 @@ try{
         },{key,seed});
         await page.goto(url+entry);
         await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#languageCategory').selectOption('word');
         await page.locator('#languageCount').selectOption('5');
         await page.locator('#typedStartBtn').click();
@@ -400,6 +414,7 @@ try{
         await page.locator('#resultHomeBtn').click();
         await page.reload();
         await page.waitForFunction(()=>document.querySelector('#historyCount').textContent.startsWith('1 session'));
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#languageCategory').selectOption('word');
         await page.locator('#languageCount').selectOption('5');
         await page.locator('#listeningStartBtn').click();
@@ -426,8 +441,9 @@ try{
         await page.locator('#programSelect').selectOption('maalsi-a5-2027');
         assert.equal(await page.locator('#historyCount').textContent(),'0 session(s) terminée(s)');
         await page.evaluate(()=>{Object.defineProperty(window,'SpeechSynthesisUtterance',{value:undefined,configurable:true});});
+        await page.locator('[data-section="learning"]').click();
         await page.locator('#listeningStartBtn').click();
-        assert.equal(await page.locator('#homeView').isVisible(),true);
+        assert.equal(await page.locator('#learningView').isVisible(),true);
         assert.match(await page.locator('#audioAvailability').textContent(),/indisponible/);
         await page.locator('#typedStartBtn').click();
         assert.equal(await page.locator('#typedInput').isVisible(),true);
@@ -530,6 +546,42 @@ try{
         const final=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),a5key);
         assert.equal(final.bestExam,120);assert.equal(final.activeExam,undefined);assert.equal(final.history[0].rows.length,150);
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
+    await test('Cinq pages indépendantes, noms MAALSI 1/2 et rapport PDF : '+entry,async()=>{
+      const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+      try{
+        const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        const original=await page.evaluate(k=>localStorage.getItem(k),key);
+        assert.deepEqual(await page.locator('#programSelect option').allTextContents(),['MAALSI 1 — 2026','MAALSI 2 — 2027']);
+        for(const width of [320,390,1280]){
+          await page.setViewportSize({width,height:844});
+          for(const [section,id] of [['home','homeView'],['learning','learningView'],['modes','modesView'],['library','libraryView'],['data','dataView']]){
+            await page.locator('[data-section="'+section+'"]').click();
+            assert.equal(await page.locator('#'+id).isVisible(),true);
+            assert.equal(await page.locator('.view:not(.hidden)').count(),1);
+            assert.ok(page.url().endsWith('#'+section));
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+          }
+        }
+        await page.reload();await page.waitForFunction(()=>!document.querySelector('main').inert);
+        assert.equal(await page.locator('#dataView').isVisible(),true);
+        assert.equal(await page.locator('#exportBackupBtn').isVisible(),false);
+        const downloadPromise=page.waitForEvent('download');await page.locator('#exportPdfBtn').click();
+        const download=await downloadPromise;assert.match(download.suggestedFilename(),/\.pdf$/);
+        const pdf=await fs.readFile(await download.path(),'utf8');
+        assert.ok(pdf.startsWith('%PDF-1.4'));assert.match(pdf,/\/Type \/Pages \/Count \d+/);
+        assert.ok(pdf.includes(Buffer.from('MAALSI 1','latin1').toString('hex')));
+        assert.ok(pdf.includes(Buffer.from('MAALSI 2','latin1').toString('hex')));
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.locator('[data-section="learning"]').click();await page.locator('[data-section="modes"]').click();await page.goBack();
+        await page.locator('#learningView').waitFor({state:'visible'});
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('#learningView').isVisible(),true);
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });

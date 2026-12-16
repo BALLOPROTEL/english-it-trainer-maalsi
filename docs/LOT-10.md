@@ -33,3 +33,6 @@ Date : 16 décembre 2026. Candidat 2.0.0-rc.1. Référence certifiée LOT-09 : 5
 
 ## Décision de livraison
 GO pour la recette automatisée du candidat, NO GO pour une release stable déclarée entièrement validée tant que les preuves manquantes ne sont pas obtenues ou les limitations non bloquantes explicitement acceptées. Ne pas fermer #11 avant cette décision. Voir RELEASE_V2.0.0.md et GITHUB_CLEANUP.md.
+
+## Retouches finales demandées avant certification
+Interface aplatie, icônes SVG, badges décoratifs retirés, arrondis harmonisés, aucune animation répétitive ; cinq pages à fragments (accueil, apprendre, examens, bibliothèque, données), noms MAALSI 1/2 uniquement à l'affichage, génération PDF locale, sauvegarde JSON technique conservée. Tests ajoutés : navigation, historique navigateur, reload, isolation, export PDF et structure PDF. Rejouer toutes les CI avant fusion. Les réserves de recette humaine restent ouvertes.

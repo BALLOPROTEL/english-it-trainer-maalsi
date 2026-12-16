@@ -59,12 +59,12 @@ export function mountApp(entries) {
 
     function routeFromUrl(){
       const route=location.hash.slice(1);
-      if(!Object.hasOwn(sections,route)){if(route==="mainContent")return;showView("homeView","replace");return;}
       if(currentView==="quizView"){
         history.replaceState(null,"","#"+currentRoute);
         toast("Termine ou quitte la session avant de changer de page.");
         return;
       }
+      if(!Object.hasOwn(sections,route)){if(route==="mainContent")return;showView("homeView","replace");return;}
       quiz=null;updateDashboard();showView(sections[route],"none");
     }
 
@@ -675,7 +675,7 @@ export function mountApp(entries) {
         immediate: $("instantToggle").checked
       });
     });
-    $("libraryBtn").addEventListener("click", () => { showView("libraryView"); renderLibrary(); });
+    $("libraryBtn").addEventListener("click", () => showView("libraryView"));
     $("libraryHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("homeBtn").addEventListener("click", () => { if (!$("quizView").classList.contains("hidden")) { quitQuiz(); return; } quiz = null; updateDashboard(); showView("homeView"); });
     $("quitQuizBtn").addEventListener("click", quitQuiz);

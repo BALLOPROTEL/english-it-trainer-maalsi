@@ -6,8 +6,8 @@ Application autonome de révision du vocabulaire anglais métier, sans compte ni
 
 | Programme | Mots | Expressions | Définitions | Total | Simulation |
 |---|---:|---:|---:|---:|---:|
-| A4 2026 | 50 | 51 | 25 | 126 | 125 |
-| A5 2027 | 50 | 51 | 50 | 151 | 150 (provisoire) |
+| MAALSI 1 (2026) | 50 | 51 | 25 | 126 | 125 |
+| MAALSI 2 (2027) | 50 | 51 | 50 | 151 | 150 (provisoire) |
 
 Le document A5 contient une contradiction sur le nombre de définitions évaluées ; format et date à confirmer avec CESI. A4 est préservé à l'identique du catalogue historique, sans certification du PDF A4 original.
 
@@ -39,3 +39,5 @@ Cloner l'historique complet pour les tests de parité. Modifier les sources, pui
 
 ## Contribution
 Branche et PR, contrôles exacts obligatoires, main protégée, aucun contournement. Pas de modification des formulations officielles sans preuve source ; variantes pédagogiques séparées. Pas de publication du PDF pédagogique ni de données personnelles dans Git. Droits de diffusion du contenu à confirmer.
+
+Mes données permet de télécharger un rapport PDF local, sans serveur ; la sauvegarde restaurable JSON reste disponible dans la section technique.

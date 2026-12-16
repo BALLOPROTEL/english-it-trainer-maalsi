@@ -21,7 +21,7 @@ export function createProgressPdf(programs,readState,now=new Date()){
     rule(78);
   }
   function ensure(height){if(y+height>770)page();}
-  function wrap(value,max=86){
+  function wrap(value,max=65){
     const words=String(value).replace(/\s+/g," ").trim().split(" ");const lines=[];let line="";
     for(const word of words){
       const parts=word.length>max?word.match(new RegExp(".{1,"+max+"}","gu")):[word];
@@ -29,7 +29,7 @@ export function createProgressPdf(programs,readState,now=new Date()){
     }
     if(line)lines.push(line);return lines.length?lines:[""];
   }
-  function paragraph(value,{bold=false,size=10,indent=0,max=83}={}){
+  function paragraph(value,{bold=false,size=10,indent=0,max=65}={}){
     for(const line of wrap(value,max)){ensure(15);text(44+indent,y,line,size,bold);y+=15;}
   }
   function section(title){ensure(45);y+=8;text(44,y,title,14,true,"0.12 0.35 0.31");y+=21;rule(y-10);}
@@ -60,15 +60,15 @@ export function createProgressPdf(programs,readState,now=new Date()){
     if(!history.length)paragraph("Aucune session terminée enregistrée.");
     for(const session of [...history].reverse()){
       ensure(45);paragraph(new Date(session.finishedAt).toLocaleString("fr-FR")+"  |  "+session.score+"/"+session.total+" ("+Math.round(session.score/session.total*100)+" %)",{bold:true});
-      paragraph(session.title.replace(/\bA4\b/g,"MAALSI 1").replace(/\bA5\b/g,"MAALSI 2"),{indent:8,max:80});
+      paragraph(session.title.replace(/\bA4\b/g,"MAALSI 1").replace(/\bA5\b/g,"MAALSI 2"),{indent:8,max:65});
     }
     section("Suivi des notions travaillées");
     const worked=p.data.filter(i=>stats[i.id]?.attempts||cards[i.id]);
     if(!worked.length)paragraph("Aucune notion travaillée enregistrée.");
     for(const item of worked){
       const stat=stats[item.id],card=cards[item.id];
-      ensure(50);paragraph(item.answer,{bold:true,max:78});
-      paragraph("QCU : "+(stat?stat.correct+"/"+stat.attempts+" bonnes réponses":"non évalué")+" ; prochaine révision : "+(card?new Date(card.dueAt).toLocaleDateString("fr-FR"):"non planifiée"),{indent:8,max:78});
+      ensure(50);paragraph(item.answer,{bold:true,max:65});
+      paragraph("QCU : "+(stat?stat.correct+"/"+stat.attempts+" bonnes réponses":"non évalué")+" ; prochaine révision : "+(card?new Date(card.dueAt).toLocaleDateString("fr-FR"):"non planifiée"),{indent:8,max:65});
     }
     y+=12;
   }
