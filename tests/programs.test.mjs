@@ -14,10 +14,11 @@ test('Programmes indépendants : 126/151 notions, 25 nouveautés, provenance A5'
   assert.equal(pageLabel(a5.data.find(x=>x.id==='d08')),'5–6');
   assert.equal(a5.exam.date,null);
 });
-test('Examen A4 historique et simulation A5 stratifiée, sans doublons',()=>{
+test('Examens A4 et A5 stratifiés, sans doublons',()=>{
   for(let i=0;i<20;i++) {
     const old=sampleProgramExam(a4), fresh=sampleProgramExam(a5);
     assert.equal(old.length,125); assert.equal(new Set(old.map(x=>x.id)).size,125);
+    assert.deepEqual(['word','expression','definition'].map(t=>old.filter(x=>x.type===t).length),[50,50,25]);
     assert.equal(fresh.length,150); assert.equal(new Set(fresh.map(x=>x.id)).size,150);
     assert.deepEqual(['word','expression','definition'].map(t=>fresh.filter(x=>x.type===t).length),[50,50,50]);
   }
