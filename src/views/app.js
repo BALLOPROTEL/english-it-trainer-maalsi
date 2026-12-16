@@ -27,7 +27,14 @@ export function mountApp(entries) {
     function showView(id) {
       views.forEach(v => $(v).classList.toggle("hidden", v !== id));
       $("programSelect").disabled = id === "quizView";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("mainNav").classList.toggle("hidden",id==="quizView"||id==="resultView");
+      document.querySelectorAll("#mainNav button").forEach(button=>{
+        if(button.dataset.section===(id==="libraryView"?"library":"home")&&(id==="homeView"||id==="libraryView"))button.setAttribute("aria-current","page");
+        else button.removeAttribute("aria-current");
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      if(id==="libraryView")$("libraryHeading").focus({preventScroll:true});
+      if(id==="resultView")$("resultTitle").focus({preventScroll:true});
     }
 
     function persistProgress() {
@@ -114,12 +121,15 @@ export function mountApp(entries) {
       const item = q.item;
       quiz.locked = false;
       $("quizCounter").textContent = `Question ${quiz.index + 1} sur ${quiz.questions.length}`;
-      $("progressFill").style.width = `${(quiz.index / quiz.questions.length) * 100}%`;
+      const progress=Math.round(quiz.index/quiz.questions.length*100);
+      $("progressFill").style.width=progress+"%";
+      $("quizProgress").setAttribute("aria-valuenow",String(progress));
       $("questionBadge").textContent = TYPE_LABELS[item.type];
       $("pageRef").textContent = `Source : p. ${pageLabel(item)}`;
       $("questionInstruction").textContent = item.type === "definition" ? "Quel terme anglais correspond à cette définition ?" : "Choisis la traduction anglaise";
       $("questionText").textContent = questionPrompt(item);
       $("questionText").classList.toggle("definition", item.type === "definition");
+      $("questionText").focus({preventScroll:true});
       $("feedbackBox").className = "feedback hidden";
       $("feedbackBox").innerHTML = "";
       $("nextBtn").classList.add("hidden");
@@ -233,6 +243,7 @@ export function mountApp(entries) {
 
     function finishQuiz() {
       $("progressFill").style.width = "100%";
+      $("quizProgress").setAttribute("aria-valuenow","100");
       const result = summarizeQuiz(program,quiz);
       const {score,total,percent} = result;
       if (quiz.exam) {
@@ -386,7 +397,7 @@ export function mountApp(entries) {
         DATA=program.data;appState=repository.read(program.id);
         saveSelectedProgram(program.id);quiz=null;libraryFilter="all";
         $("categorySelect").value="all";$("librarySearch").value="";
-        document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.filter==="all"));
+        document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.filter==="all";tab.classList.toggle("active",active);tab.setAttribute("aria-pressed",String(active));});
         renderProgram();showView("homeView");
         $("previousBackupBtn").disabled=!repository.previousBackup();
         toast(result.mirrorSynced?"Sauvegarde restaurée.":"Restauration IndexedDB effectuée : recharge la page pour réparer le journal.");
@@ -428,7 +439,7 @@ export function mountApp(entries) {
         div.className = "library-item";
         const heading = item.type === "definition" ? item.definition : item.fr;
         const secondary = item.type === "definition" ? `${item.answer} · ${item.frTerm}` : item.answer;
-        div.innerHTML = `<div><h3></h3><div class="library-answer"></div><div class="library-meta">${TYPE_LABELS[item.type]} · page ${pageLabel(item)}</div></div><button class="icon-btn" title="Écouter la réponse">▶</button>`;
+        div.innerHTML = `<div><h3></h3><div class="library-answer"></div><div class="library-meta">${TYPE_LABELS[item.type]} · page ${pageLabel(item)}</div></div><button class="icon-btn" title="Écouter la réponse" aria-label="Écouter la réponse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></svg></button>`;
         div.querySelector("h3").textContent = heading;
         div.querySelector(".library-answer").textContent = secondary;
         const ls=learningStatus(item,appState);
@@ -455,7 +466,9 @@ export function mountApp(entries) {
 
     function applyTheme() {
       document.documentElement.dataset.theme = appState.theme;
-      $("themeBtn").textContent = appState.theme === "dark" ? "☀" : "◐";
+      $("themeBtn").innerHTML=appState.theme==="dark"?"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5\"/></svg>":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z\"/></svg>";
+      $("themeBtn").setAttribute("aria-label",appState.theme==="dark"?"Activer le thème clair":"Activer le thème sombre");
+      $("themeBtn").title=$("themeBtn").getAttribute("aria-label");
     }
 
     function resetProgress() {
@@ -506,7 +519,7 @@ export function mountApp(entries) {
       libraryFilter = "all";
       $("librarySearch").value = "";
       $("categorySelect").value = "all";
-      document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.filter==="all"));
+      document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.filter==="all";tab.classList.toggle("active",active);tab.setAttribute("aria-pressed",String(active));});
       renderProgram();
       if (inLibrary) renderLibrary();
       else showView("homeView");
@@ -520,6 +533,17 @@ export function mountApp(entries) {
     }
     $("programSelect").addEventListener("change", event=>selectProgram(event.target.value));
 
+    $("mainNav").addEventListener("click",event=>{
+      const button=event.target.closest("[data-section]");
+      if(!button||!$("quizView").classList.contains("hidden"))return;
+      const section=button.dataset.section;
+      if(section==="library"){showView("libraryView");renderLibrary();return;}
+      quiz=null;updateDashboard();showView("homeView");
+      document.querySelectorAll("#mainNav button").forEach(b=>b.removeAttribute("aria-current"));
+      button.setAttribute("aria-current","page");
+      const heading=$({home:"homeHeading",learning:"learningHeading",modes:"modesHeading",data:"dataHeading"}[section]);
+      heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start",behavior:"instant"});
+    });
     $("smartStartBtn").addEventListener("click", startSmart);
     $("dailyStartBtn").addEventListener("click",startDaily);
     $("flashStartBtn").addEventListener("click",startFlashcards);
@@ -576,7 +600,7 @@ export function mountApp(entries) {
       const tab = event.target.closest(".tab");
       if (!tab) return;
       libraryFilter = tab.dataset.filter;
-      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+      document.querySelectorAll(".tab").forEach(t => {t.classList.toggle("active",t===tab);t.setAttribute("aria-pressed",String(t===tab));});
       renderLibrary();
     });
 

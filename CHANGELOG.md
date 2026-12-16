@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-05
+## Unreleased — V2.0 / LOT-07
+- Interface sobre, navigation par sections, pictogrammes SVG, responsive et accessibilité.
+- Contrôles historiques conservés, aucun changement des catalogues ou moteurs pédagogiques.
+
+## LOT-05
 - Répétition espacée locale et déterministe, plan quotidien et objectifs configurables.
 - Flashcards avec rappel actif et autoévaluation indépendante des scores QCU.
 - Échéances par notion, inclusion dans les sauvegardes et tests de couverture.
