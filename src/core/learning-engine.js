@@ -16,7 +16,7 @@ export function reviewCard(previous,rating,now=Date.now()){
   const early=previous&&previous.dueAt>now;
   if(rating==="again"){stage=0;dueAt=now+600000;}
   else if(rating==="hard"){
-    stage=Math.max(1,stage-1);
+    stage=1;
     dueAt=now+LEARNING_DAY;
     if(early)dueAt=Math.min(dueAt,previous.dueAt);
   }else if(early){
@@ -70,7 +70,7 @@ export function planLearning(data,state,limit=15,now=Date.now(),includeFuture=fa
   const reserve=due.length&&fresh.length?Math.min(fresh.length,Math.max(1,Math.floor(limit/3))):0;
   const chosen=due.slice(0,limit-reserve).map(x=>x.item);
   chosen.push(...fresh.slice(0,limit-chosen.length));
-  if(chosen.length<limit)chosen.push(...due.slice(chosen.filter(x=>due.some(d=>d.item.id===x.id)).length,chosen.filter(x=>due.some(d=>d.item.id===x.id)).length+limit-chosen.length).map(x=>x.item));
+  if(chosen.length<limit)chosen.push(...due.slice(Math.min(due.length,limit-reserve),Math.min(due.length,limit-reserve)+limit-chosen.length).map(x=>x.item));
   if(includeFuture&&chosen.length<limit)chosen.push(...future.slice(0,limit-chosen.length).map(x=>x.item));
   return chosen;
 }
@@ -81,7 +81,7 @@ export function validateLearning(program,learning){
   const ids=new Set(program.data.map(x=>x.id));
   for(const [id,c] of Object.entries(learning.cards)){
     if(!ids.has(id)||!plain(c)||!integer(c.stage,0,LEARNING_INTERVALS.length)||!integer(c.lastReviewedAt,0,8640000000000000)||
-      !integer(c.dueAt,0,8640000000000000)||!integer(c.reviews,1)||!integer(c.lapses,0,c.reviews)||!LEARNING_RATINGS.includes(c.lastRating))throw Error("Échéance invalide : "+id);
+      !integer(c.dueAt,c.lastReviewedAt,8640000000000000)||!integer(c.reviews,1)||!integer(c.lapses,0,c.reviews)||!LEARNING_RATINGS.includes(c.lastRating))throw Error("Échéance invalide : "+id);
   }
   return learning;
 }

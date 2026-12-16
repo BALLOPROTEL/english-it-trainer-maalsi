@@ -71,7 +71,7 @@ export function mountApp(entries) {
 
     function startDaily() {
       const o=learningOverview(DATA,appState);
-      const selected=planLearning(DATA,appState,Math.max(1,o.goal-o.reviewedToday)||o.goal);
+      const selected=planLearning(DATA,appState,o.reviewedToday>=o.goal?o.goal:o.goal-o.reviewedToday);
       if(!selected.length){toast("Toutes les notions sont à jour. Reviens à la prochaine échéance.");return;}
       startQuiz(selected,{title:"Révision du jour · "+selected.length+" questions",immediate:true});
     }
@@ -592,6 +592,13 @@ export function mountApp(entries) {
         }
       }
     });
+
+    function refreshLearningWhenHome(){
+      if(!document.querySelector("main").inert && !$("homeView").classList.contains("hidden"))renderLearning();
+    }
+    window.addEventListener("focus",refreshLearningWhenHome);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
+    setInterval(refreshLearningWhenHome,60000);
 
     repository.initialize().then(()=>{
       appState=repository.read(program.id);

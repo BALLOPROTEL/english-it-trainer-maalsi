@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'feat/lot-06-progress-storage']
+    branches: [main, 'feat/lot-05-spaced-learning']
 permissions:
   contents: read
 jobs:
