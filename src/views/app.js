@@ -1,8 +1,9 @@
 import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions, itemDifficulty } from "../core/quiz-engine.js";
 import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-engine.js";
-import { defaultState, loadState, saveState, storageKeyFor, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
+import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText } from "../services/speech.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
+import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
 
 export function mountApp(entries) {
     const programs = preparePrograms(entries);
@@ -11,7 +12,13 @@ export function mountApp(entries) {
     const TYPE_LABELS = { word: "Mot métier", expression: "Expression métier", definition: "Définition expert" };
     const $ = (id) => document.getElementById(id);
     const views = ["homeView", "quizView", "resultView", "libraryView"];
-    let appState = loadState(undefined, storageKeyFor(program.id));
+    let appState = defaultState();
+    let restoring = false;
+    const repository = createProgressRepository(programs,{onStatus:(status,message)=>{
+      $("storageStatus").textContent=message;
+      $("storageStatus").dataset.status=status;
+    }});
+    document.querySelector("main").inert=true;
     let quiz = null;
     let libraryFilter = "all";
     let toastTimer = null;
@@ -23,7 +30,7 @@ export function mountApp(entries) {
     }
 
     function persistProgress() {
-      const ok=saveState(appState, undefined, storageKeyFor(program.id));
+      const ok=repository.save(program.id,appState);
       if(!ok) toast("Stockage indisponible : la progression ne peut pas être sauvegardée sur cet appareil.");
       return ok;
     }
@@ -34,6 +41,7 @@ export function mountApp(entries) {
         return;
       }
       quiz = {
+        sessionId:newSessionId(),
         title: options.title || "Entraînement",
         exam: !!options.exam,
         immediate: options.immediate !== false,
@@ -61,6 +69,7 @@ export function mountApp(entries) {
     function startExam() {
       if (appState.activeExam && !confirm("Un examen est déjà sauvegardé. Le remplacer par un nouvel examen ? Les réponses déjà comptabilisées restent dans tes statistiques.")) return;
       quiz = newExam(program, "Examen blanc · "+program.exam.total+" questions"+(program.exam.status === "provisional" ? " · provisoire" : ""));
+      quiz.sessionId=newSessionId();
       appState.activeExam = snapshotExam(program,quiz);
       persistProgress();
       openQuiz();
@@ -70,6 +79,7 @@ export function mountApp(entries) {
       const resumed = restoreExam(program,appState.activeExam);
       if(!resumed) { toast("La session sauvegardée est incompatible. Tu peux lancer un nouvel examen."); return; }
       quiz=resumed;
+      quiz.sessionId=quiz.sessionId || newSessionId();
       openQuiz();
     }
 
@@ -180,8 +190,10 @@ export function mountApp(entries) {
       if (quiz.exam) {
         if (appState.bestExam == null || score > appState.bestExam) appState.bestExam = score;
         delete appState.activeExam;
-        persistProgress();
       }
+      const history=appState.history || (appState.history=[]);
+      if(!history.some(session=>session.id===quiz.sessionId))history.push(makeSessionRecord(quiz,result));
+      persistProgress();
 
       $("resultScore").textContent = `${score}/${total}`;
       $("resultPercent").textContent = `${percent} %`;
@@ -263,9 +275,60 @@ export function mountApp(entries) {
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
+      renderHistory();
       const saved=restoreExam(program,appState.activeExam);
       $("resumeExamBtn").classList.toggle("hidden",!saved);
       if(saved) $("resumeExamBtn").textContent="Reprendre l’examen ("+saved.answers.length+"/"+saved.questions.length+" réponses)";
+    }
+
+    function renderHistory() {
+      const history=appState.history || [];
+      $("historyCount").textContent=history.length+" session(s) terminée(s)";
+      const list=$("historyList");
+      list.replaceChildren();
+      if(!history.length){const p=document.createElement("p");p.textContent="Aucune session enregistrée depuis cette mise à jour. Les anciens scores sont conservés.";list.append(p);return;}
+      for(const row of [...history].reverse()){
+        const detail=document.createElement("details");detail.className="history-item";
+        const title=document.createElement("summary");
+        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+row.title+" · "+row.score+"/"+row.total;
+        detail.append(title);
+        for(const answer of row.rows){
+          const item=DATA.find(x=>x.id===answer.id);
+          if(!item)continue;
+          const p=document.createElement("p");
+          p.textContent=(answer.selected===item.answer?"Correct":"À revoir")+" · "+promptFor(item)+" — Ta réponse : "+(answer.selected??"Je ne sais pas")+" — Attendu : "+item.answer;
+          detail.append(p);
+        }
+        list.append(detail);
+      }
+    }
+
+    function downloadBackup(value,name) {
+      const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"});
+      const href=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=href;link.download=name;document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(href),1000);
+    }
+
+    async function importBackup(file) {
+      if(!file || restoring)return;
+      restoring=true;
+      try{
+        if(file.size>20*1024*1024)throw Error("Fichier trop volumineux (20 Mio maximum)");
+        const value=validateProgressBackup(programs,JSON.parse(await file.text()));
+        if(!confirm("Restaurer les deux programmes depuis ce fichier ? Les données actuelles seront conservées dans le point de récupération précédent."))return;
+        document.querySelector("main").inert=true;
+        const result=await repository.restore(value,program.id);
+        program=programs.find(p=>p.id===result.selectedProgram);
+        DATA=program.data;appState=repository.read(program.id);
+        saveSelectedProgram(program.id);quiz=null;libraryFilter="all";
+        $("categorySelect").value="all";$("librarySearch").value="";
+        document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.filter==="all"));
+        renderProgram();showView("homeView");
+        $("previousBackupBtn").disabled=!repository.previousBackup();
+        toast(result.mirrorSynced?"Sauvegarde restaurée.":"Restauration IndexedDB effectuée : recharge la page pour réparer le journal.");
+      }catch(error){toast("Import refusé : "+error.message);}
+      finally{restoring=false;document.querySelector("main").inert=false;$("backupFile").value="";}
     }
 
     function renderCountdown() {
@@ -329,7 +392,7 @@ export function mountApp(entries) {
     }
 
     function resetProgress() {
-      if (!confirm(`Effacer la progression et le meilleur score de ${program.title} uniquement ?`)) return;
+      if (!confirm(`Effacer la progression, les examens et l’historique de ${program.title} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
       persistProgress();
@@ -371,7 +434,7 @@ export function mountApp(entries) {
       quiz = null;
       program = next;
       DATA = program.data;
-      appState = loadState(undefined, storageKeyFor(program.id));
+      appState = repository.read(program.id);
       saveSelectedProgram(program.id);
       libraryFilter = "all";
       $("librarySearch").value = "";
@@ -422,6 +485,15 @@ export function mountApp(entries) {
     $("restartBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resultHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resetBtn").addEventListener("click", resetProgress);
+    $("exportBackupBtn").addEventListener("click",()=>downloadBackup(repository.backup(program.id),"english-it-trainer-sauvegarde.json"));
+    $("previousBackupBtn").addEventListener("click",()=>{const backup=repository.previousBackup();if(backup)downloadBackup(backup,"english-it-trainer-avant-restauration.json");});
+    $("importBackupBtn").addEventListener("click",()=>$("backupFile").click());
+    $("backupFile").addEventListener("change",event=>importBackup(event.target.files?.[0]));
+    window.addEventListener("storage",event=>{
+      if(event.key==="maalsi-english-qcm-v1"||event.key?.startsWith("maalsi-english-qcm-v1:")){
+        $("storageStatus").textContent="Modification dans un autre onglet : recharge la page avant de continuer.";
+      }
+    });
     $("themeBtn").addEventListener("click", () => {
       appState.theme = appState.theme === "dark" ? "light" : "dark";
       persistProgress();
@@ -449,5 +521,10 @@ export function mountApp(entries) {
       }
     });
 
-    renderProgram();
+    repository.initialize().then(()=>{
+      appState=repository.read(program.id);
+      renderProgram();
+      $("previousBackupBtn").disabled=!repository.previousBackup();
+      $("importBackupBtn").disabled=repository.getStatus()==="fallback";
+    }).catch(()=>toast("Initialisation du stockage impossible. Recharge la page.")).finally(()=>{document.querySelector("main").inert=false;});
 }

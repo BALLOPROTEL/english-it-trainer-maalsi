@@ -116,6 +116,20 @@
         </div>
       </div>
 
+      <section class="storage-panel" aria-label="Sauvegarde et historique">
+        <h2>Mes données</h2>
+        <p id="storageStatus" role="status">Initialisation du stockage…</p>
+        <div class="storage-actions">
+          <button class="secondary-btn" id="exportBackupBtn">Exporter A4 et A5</button>
+          <button class="secondary-btn" id="importBackupBtn">Restaurer une sauvegarde</button>
+          <button class="ghost-btn" id="previousBackupBtn" disabled>Exporter l’état avant restauration</button>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden>
+        </div>
+        <details class="history-details">
+          <summary>Historique · <span id="historyCount">0 session(s)</span></summary>
+          <div id="historyList"></div>
+        </details>
+      </section>
       <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
     </section>
 

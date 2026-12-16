@@ -6,7 +6,7 @@ export function newExam(program,title) {
 export function snapshotExam(program,quiz) {
   return {version:1,programId:program.id,format:program.exam.total,title:quiz.title,
     questions:quiz.questions.map(q=>({id:q.item.id,options:[...q.options]})),
-    selected:quiz.answers.map(a=>a.selected)};
+    selected:quiz.answers.map(a=>a.selected),...(quiz.sessionId?{sessionId:quiz.sessionId}:{})};
 }
 export function restoreExam(program,snapshot) {
   if (!snapshot || snapshot.version!==1 || snapshot.programId!==program.id || snapshot.format!==program.exam.total ||
@@ -30,7 +30,7 @@ export function restoreExam(program,snapshot) {
     answers.push({item:q.item,selected,correct:selected===answerFor(q.item)});
   }
   return {title:typeof snapshot.title==="string"?snapshot.title:"Examen blanc",exam:true,immediate:false,questions,
-    index:Math.min(answers.length,questions.length-1),answers,locked:false};
+    index:Math.min(answers.length,questions.length-1),answers,locked:false,...(typeof snapshot.sessionId==="string"?{sessionId:snapshot.sessionId}:{})};
 }
 export function summarizeQuiz(program,quiz) {
   const total=quiz.questions.length;
