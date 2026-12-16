@@ -327,7 +327,10 @@ export function mountApp(DATA) {
           const btn = document.querySelectorAll(".option-btn")[Number(event.key) - 1];
           btn?.click();
         }
-        if (event.key === "Enter" && !$("nextBtn").classList.contains("hidden")) $("nextBtn").click();
+        if (event.key === "Enter" && !$("nextBtn").classList.contains("hidden")) {
+          event.preventDefault();
+          $("nextBtn").click();
+        }
       }
     });
 

@@ -19,3 +19,5 @@ npm test compare toutes les données, CSS et structure HTML au commit historique
 Aucun changement des quotas A4 historiques, date, définition ni limitation d'affichage : traiter aux lots prévus. Aucun changement de clé, d'origine ni migration ; la progression personnelle reste locale. Le déploiement Pages reste depuis main racine, pas de changement de configuration administrative. Vite est un outil de développement et de build, l'artefact autonome reste la livraison effective à ce stade. Le verrouillage binaire LOT-00 est remplacé par la parité catalogue/CSS/markup et tests fonctionnels. Aucun PDF original ajouté.
 
 CI : lockfile issu de npm, installation reproductible npm ci ; Ubuntu 24.04 explicitement fixé pour Playwright 1.57.0 (ubuntu-latest 26.04 incompatible lors du premier run).
+
+Correctif ciblé après CI navigateur : empêcher l'activation native d'un bouton par Entrée lorsque le raccourci de passage à la question suivante est traité. Les tests vérifient le raccourci avec focus neutre et avec le bouton Suivant focalisé, sans retirer le contrôle de progression. Aucune modification du catalogue ni du stockage.

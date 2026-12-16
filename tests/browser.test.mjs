@@ -64,9 +64,19 @@ try{
         await page.locator('#countSelect').selectOption('10');
         await page.locator('#customStartBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 10/);
-        await page.keyboard.press('1'); assert.equal(await page.locator('#nextBtn').isVisible(),true);
+        // Keyboard shortcuts must work with a neutral focus and not reactivate the start button.
+        await page.evaluate(()=>document.activeElement?.blur());
+        await page.keyboard.press('1');
+        await page.locator('#nextBtn').waitFor({state:'visible'});
         await page.keyboard.press('Enter');
-        assert.match(await page.locator('#quizCounter').textContent(),/2 sur 10/);
+        await page.waitForFunction(()=>document.querySelector('#quizCounter').textContent==='Question 2 sur 10');
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 10');
+        await page.keyboard.press('2');
+        await page.locator('#nextBtn').waitFor({state:'visible'});
+        await page.locator('#nextBtn').focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(()=>document.querySelector('#quizCounter').textContent==='Question 3 sur 10');
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 3 sur 10');
         page.once('dialog',d=>d.accept()); await page.locator('#quitQuizBtn').click();
         await page.locator('#examStartBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 125/);
