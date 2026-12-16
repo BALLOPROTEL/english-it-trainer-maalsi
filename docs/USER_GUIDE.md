@@ -21,3 +21,6 @@ Pour installer : attendre le cache prêt, puis bouton Installer ou menu du navig
 
 ## Navigation finale et PDF
 Les deux programmes sont présentés sous les noms MAALSI 1 (2026) et MAALSI 2 (2027), sans modification des IDs techniques. Les cinq espaces ont une URL fragment distincte, compatibles avec GitHub Pages et le cache hors connexion. Mes données → Télécharger mon rapport PDF : synthèse des deux programmes, statistiques QCU, historique des scores et échéances des notions travaillées. Le PDF ne contient pas les réponses détaillées ni les métadonnées nécessaires à une restauration. La sauvegarde JSON facultative reste dans « Sauvegarde et restauration techniques ».
+
+## Actualiser une ancienne interface
+Si les noms MAALSI A4/A5 restent affichés après une publication, termine ou suspends les examens, ferme les autres onglets de l'application et ouvre https://balloprotel.github.io/english-it-trainer-maalsi/refresh.html dans le même navigateur et profil. Clique Actualiser l’application. Ne pas effacer les données du navigateur. Les nouvelles pages indiquent MAALSI 1/2. Le rapport PDF est lisible, mais seule la sauvegarde technique JSON permet une restauration.
