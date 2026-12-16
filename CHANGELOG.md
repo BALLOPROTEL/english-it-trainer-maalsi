@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-03
+## Unreleased — V2.0 / LOT-04
+- Examens stratifiés A4/A5, mode exhaustif, masquage de termes et distracteurs contrôlés.
+- Reprise des examens par programme, correction de toutes les réponses et barèmes exacts.
+- Catalogue et clés de progression préservés.
+
+## LOT-03
 - Sélecteur A4/A5, bibliothèque et révisions propres au programme, filtre 25 nouveautés.
 - Stockage A4 historique inchangé, nouvelle clé A5 et préférence de programme indépendante.
 - Paramètres d'examen et barèmes par programme ; simulation A5 provisoire.

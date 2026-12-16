@@ -21,7 +21,6 @@ export function filterProgramItems(program, category = "all") {
   return program.data.filter(item=>item.type===category);
 }
 export function sampleProgramExam(program) {
-  if (program.exam.sampling === "legacy-random") return shuffle(program.data).slice(0,program.exam.total);
   const items = Object.entries(program.exam.quotas || {}).flatMap(([type,count])=>{
     const pool=filterProgramItems(program,type);
     if (!Number.isInteger(count) || count<0 || pool.length<count) throw Error("Quota invalide : " + type);

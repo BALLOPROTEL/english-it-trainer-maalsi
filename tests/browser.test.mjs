@@ -142,11 +142,55 @@ try{
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 150/);
         assert.match(await page.locator('#quizModeTitle').textContent(),/provisoire/);
         await page.locator('#unknownBtn').click();
+        await page.waitForFunction(()=>document.querySelector('#quizCounter').textContent==='Question 2 sur 150');
         await page.locator('#homeBtn').click();
+        assert.match(await page.locator('#resumeExamBtn').textContent(),/1\/150/);
+        const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),k5);
+        assert.equal(saved.activeExam.selected.length,1);
+        await page.reload();
+        await page.locator('#resumeExamBtn').click();
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 150');
+        assert.equal(await page.locator('#feedbackBox').isVisible(),false);
+        const resumed=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),k5);
+        assert.deepEqual(resumed,saved);
+        await page.locator('#quitQuizBtn').click();
         await page.locator('#programSelect').selectOption('maalsi-a4-2026');
         await page.waitForTimeout(250);
         assert.equal(await page.locator('#homeView').isVisible(),true);
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
+    await test('Correction exhaustive et reprise A4 : '+entry,async()=>{
+      const context=await browser.newContext();
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.goto(url+entry);
+        await page.locator('#examStartBtn').click();
+        const q1=await page.locator('#questionText').textContent();
+        const options=await page.locator('.option-btn').allTextContents();
+        await page.reload();
+        await page.locator('#resumeExamBtn').click();
+        assert.equal(await page.locator('#questionText').textContent(),q1);
+        assert.deepEqual(await page.locator('.option-btn').allTextContents(),options);
+        for(let i=1;i<=125;i++){
+          assert.equal(await page.locator('#feedbackBox').isVisible(),false);
+          await page.locator('#unknownBtn').click();
+          if(i<125) await page.waitForFunction(n=>document.querySelector('#quizCounter').textContent==='Question '+n+' sur 125',i+1);
+        }
+        await page.locator('#resultScore').waitFor({state:'visible'});
+        assert.equal(await page.locator('#resultScore').textContent(),'0/125');
+        assert.equal(await page.locator('#resultGrade').textContent(),'Note D');
+        assert.equal(await page.locator('#resultMistakes .correction-item').count(),125);
+        await page.locator('#allCorrectionsSummary').click();
+        assert.equal(await page.locator('#allCorrections .correction-item').count(),125);
+        const state=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+        assert.equal(state.bestExam,0);assert.equal(state.activeExam,undefined);
+        assert.equal(Object.values(state.stats).reduce((s,x)=>s+x.attempts,0),125);
+        await page.locator('#resultHomeBtn').click();
+        assert.equal(await page.locator('#resumeExamBtn').isVisible(),false);
+        await page.locator('#exhaustiveModeBtn').click();
+        assert.match(await page.locator('#quizCounter').textContent(),/1 sur 126/);
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });

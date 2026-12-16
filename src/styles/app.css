@@ -323,3 +323,9 @@
     .program-switch select:disabled { opacity:.65; }
     .library-definition-fr { color:var(--muted); line-height:1.55; margin:7px 0; font-size:.88rem; }
     @media (max-width:640px) { .program-switch { flex-direction:column; align-items:stretch; gap:5px; } .program-switch select { width:100%; } .tabs { flex-wrap:wrap; } }
+
+    /* LOT-04 : corrections complètes */
+    .corrections-details { margin:20px 0; border:1px solid var(--line); padding:14px; border-radius:12px; }
+    .corrections-details summary { font-weight:800; cursor:pointer; }
+    .corrections-details .mistake-list { margin-top:12px; }
+    .correction-selected { margin:6px 0; color:var(--text); overflow-wrap:anywhere; }
