@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
-  <title>English IT Trainer - MAALSI A4</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DLCOoprhXXI9zDVAQAv0dnC0SKkmiV2LC8svq1/9e7Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>English IT Trainer</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RApfx4OsaPjmd3PGi/tza9MQgRjDfpyYNDZG2MznWTE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -111,7 +111,7 @@
       min-height: 44px;
       padding: 0 16px;
       font-weight: 800;
-      transition: background .12s ease;
+      transition:none;
     }
     .icon-btn { width: 44px; padding: 0; background: var(--surface-2); color: var(--text); }
     .ghost-btn { background: transparent; color: var(--text); border: 1px solid var(--line); }
@@ -219,7 +219,7 @@
     .quiz-mode { font-weight: 900; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .quiz-counter { color: var(--muted); font-size: .86rem; margin-top: 3px; }
     .progress-track { height: 9px; background: var(--surface-2); border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
-    .progress-fill { height: 100%; width: 0; background: var(--primary); transition: width .28s ease; }
+    .progress-fill { height: 100%; width: 0; background: var(--primary); transition:none; }
 
     .question-card { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: clamp(22px, 4vw, 38px); box-shadow: none; }
     .question-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 20px; }
@@ -266,7 +266,7 @@
     .shortcut-note { color: var(--muted); font-size: .76rem; margin-top: 14px; text-align: center; }
 
     .result-hero { text-align: center; padding: 34px 22px; }
-    .result-score { width: 150px; height: 150px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; border: 13px solid var(--surface-2); box-shadow: none; }
+    .result-score { width: 150px; height: 150px; margin: 0 auto 18px; border-radius: 8px; display: grid; place-items: center; border: 13px solid var(--surface-2); box-shadow: none; }
     .result-score strong { display: block; font-size: 2.5rem; letter-spacing: -.05em; }
     .result-score span { color: var(--muted); font-weight: 750; }
     .result-grade { display: inline-flex; align-items: center; justify-content: center; min-width: 54px; height: 36px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-weight: 950; margin-bottom: 8px; }
@@ -320,7 +320,7 @@
     }
 
     /* LOT-03 : programme actif */
-    .program-switch { display:flex; align-items:center; gap:12px; margin-bottom:18px; padding:12px 16px; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+    .program-switch { display:flex; align-items:center; gap:12px; margin-bottom:18px; padding:12px 16px; border:1px solid var(--line); background:var(--surface); border-radius:8px; }
     .program-switch label { font-weight:800; white-space:nowrap; }
     .program-switch select { width:auto; min-width:190px; max-width:100%; }
     .program-switch select:disabled { opacity:.65; }
@@ -328,13 +328,13 @@
     @media (max-width:640px) { .program-switch { flex-direction:column; align-items:stretch; gap:5px; } .program-switch select { width:100%; } .tabs { flex-wrap:wrap; } }
 
     /* LOT-04 : corrections complètes */
-    .corrections-details { margin:20px 0; border:1px solid var(--line); padding:14px; border-radius:12px; }
+    .corrections-details { margin:20px 0; border:1px solid var(--line); padding:14px; border-radius:8px; }
     .corrections-details summary { font-weight:800; cursor:pointer; }
     .corrections-details .mistake-list { margin-top:12px; }
     .correction-selected { margin:6px 0; color:var(--text); overflow-wrap:anywhere; }
 
     /* LOT-06 : données et historique */
-    .storage-panel { margin-top:24px; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+    .storage-panel { margin-top:24px; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:8px; }
     .storage-panel h2 { margin:0 0 8px; font-size:1.15rem; }
     .storage-panel p { color:var(--muted); line-height:1.5; }
     .storage-actions { display:flex; flex-wrap:wrap; gap:8px; }
@@ -344,7 +344,7 @@
     .history-item p { overflow-wrap:anywhere; }
 
     /* LOT-05 : apprentissage espacé */
-    .learning-panel { margin:24px 0; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+    .learning-panel { margin:24px 0; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:8px; }
     .learning-panel h2 { margin:0 0 12px; font-size:1.15rem; }
     .learning-panel p { color:var(--muted); line-height:1.5; }
     .learning-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
@@ -417,7 +417,7 @@
     .option-btn.correct,.option-btn.wrong { opacity:1; }
     .option-btn.correct .option-key::after { content:"✓"; }
     .option-btn.wrong .option-key::after { content:"×"; }
-    .option-key { border-radius:6px;font-weight:650; }
+    .option-key { border-radius:8px;font-weight:650; }
     .result-score { border:0;border-radius:8px;width:auto;height:auto;padding:16px;background:var(--surface-2); }
     .result-grade { border-radius:8px; }
     .result-hero { padding:20px 10px; }
@@ -448,7 +448,7 @@
       .section-title { flex-wrap:wrap; }.question-head { flex-wrap:wrap; }
       .flash-ratings button { flex:1 1 120px; }
     }
-    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none;scroll-behavior:auto!important;}}
 
     /* LOT-08 : rappel actif et écoute */
     .language-controls { margin-top:20px; }
@@ -459,6 +459,43 @@
     .listening-controls p { width:100%; color:var(--muted); }
     .feedback p { overflow-wrap:anywhere; }
     @media(max-width:640px){.typed-form button { width:100%; }}
+
+    /* Final polish — independent pages, flat groups and consistent controls. */
+    .main-nav { gap:8px; }
+    .main-nav button { display:flex;align-items:center;gap:8px;justify-content:center; }
+    .main-nav svg,#exportPdfBtn svg { width:20px;height:20px;flex-shrink:0; }
+    .main-nav button[aria-current="page"] { color:var(--primary);border-color:transparent;border-bottom:2px solid var(--primary);background:var(--surface-2); }
+    .page-title,#modesHeading,#libraryHeading,#dataHeading { font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.025em;margin:0 0 12px;line-height:1.2; }
+    .hero,.learning-panel,.storage-panel,.setup-card,.panel,.question-card { border:0;background:transparent;padding:16px 0; }
+    .date-card { border:0;border-left:2px solid var(--line);background:transparent; }
+    .mode-grid,.home-shortcut { display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line); }
+    .mode-card { border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-height:84px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 4px; }
+    .mode-card>div:first-child { display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px;align-items:center; }
+    .mode-card .mode-icon { grid-row:1/3; }
+    .mode-card h3 { margin:0; }.mode-card p { margin:4px 0 0;grid-column:2; }
+    .mode-card .mode-meta { margin:0; }
+    .result-grade { display:block;background:none;color:var(--text);font-size:1.1rem; }
+    .result-score { background:transparent;padding:8px; }
+    .breakdown { border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent; }
+    .mistake-item { border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent; }
+    .option-key { border:0;background:none; }
+    .report-intro { border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:18px 0; }
+    #exportPdfBtn { display:inline-flex;align-items:center;gap:8px; }
+    .report-note,.technical-backup p { color:var(--muted);font-size:.9rem; }
+    .technical-backup { border-bottom:1px solid var(--line);padding:12px 0 18px; }
+    .technical-backup summary { cursor:pointer;min-height:44px;font-weight:650; }
+    .data-reset { margin-top:24px;border-top:1px solid var(--line);padding-top:12px; }
+    .data-reset button { color:var(--danger); }
+    @media(max-width:640px){
+      .main-nav { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:sticky;top:64px;z-index:10;background:var(--bg);padding:5px 0;margin-bottom:12px; }
+      .main-nav button { flex-direction:column;gap:4px;font-size:.67rem;line-height:1.15;padding:6px 2px;min-height:58px;overflow-wrap:anywhere; }
+      .main-nav svg { width:20px;height:20px; }
+      .main-nav button[aria-current="page"] { border-radius:8px; }
+      .mode-card { grid-template-columns:1fr;gap:5px; }.mode-card .mode-meta{padding-left:40px;}
+      .date-card { border-left:0;border-top:1px solid var(--line);padding:12px 0; }
+      .hero,.learning-panel,.storage-panel,.setup-card,.panel,.question-card { padding:12px 0; }
+      #exportPdfBtn { width:100%;justify-content:center; }
+    }
   </style>
 </head>
 <body>
@@ -469,7 +506,7 @@
         <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div>
         <div>
           <div class="brand-title">English IT Trainer</div>
-          <div class="brand-subtitle" id="programSubtitle">MAALSI A4 · 126 entrées</div>
+          <div class="brand-subtitle" id="programSubtitle">MAALSI 1 · 126 entrées</div>
         </div>
       </div>
       <div class="top-actions">
@@ -485,11 +522,11 @@
       <select id="programSelect" aria-label="Programme de révision"></select>
     </div>
     <nav id="mainNav" class="main-nav" aria-label="Navigation principale">
-      <button type="button" data-section="home" aria-current="page">Accueil</button>
-      <button type="button" data-section="learning">Apprendre</button>
-      <button type="button" data-section="modes">Examens et QCU</button>
-      <button type="button" data-section="library">Bibliothèque</button>
-      <button type="button" data-section="data">Mes données</button>
+      <button type="button" data-section="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Accueil</span></button>
+      <button type="button" data-section="learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V5h16v14H4zM8 9h8m-8 4h6"/><path d="m15 17 2 2 4-4"/></svg><span>Apprendre</span></button>
+      <button type="button" data-section="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg><span>Examens et QCU</span></button>
+      <button type="button" data-section="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg><span>Bibliothèque</span></button>
+      <button type="button" data-section="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 15v-3m4 3V8m4 7v-5"/></svg><span>Mes données</span></button>
     </nav>
     <section id="homeView" class="view">
       <div class="hero">
@@ -514,7 +551,7 @@
 
       <div class="section-title">
         <div><h2 id="progressHeading">Ta progression</h2><p>Enregistrée automatiquement sur cet appareil.</p></div>
-        <button class="ghost-btn" id="resetBtn">Réinitialiser</button>
+
       </div>
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">Notions maîtrisées</div><div class="stat-value" id="masteredStat">0/126</div><div class="stat-foot">2 bonnes réponses minimum</div></div>
@@ -523,6 +560,25 @@
         <div class="stat-card"><div class="stat-label">Précision globale</div><div class="stat-value" id="accuracyStat">—</div><div class="stat-foot">Toutes les tentatives</div></div>
       </div>
 
+      <div class="home-shortcut">        <button class="mode-card" id="libraryBtn">
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
+          <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
+        </button>
+</div>
+      <section class="storage-panel" aria-labelledby="pwaHeading">
+        <h2 id="pwaHeading">Application hors connexion</h2>
+        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
+        <div class="storage-actions">
+          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
+          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+        </div>
+        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
+      </section>
+      <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
+    </section>
+
+    <section id="learningView" class="view hidden" aria-labelledby="learningHeading">
+      <h1 class="page-title">Apprendre</h1>
       <section class="learning-panel" id="learningSection" aria-labelledby="learningHeading">
         <h2 tabindex="-1" id="learningHeading">Mon plan de révision</h2>
         <div class="learning-grid">
@@ -545,7 +601,23 @@
           <button class="secondary-btn" id="flashStartBtn">Commencer les flashcards</button>
         </div>
       </section>
-      <div class="section-title"><div><h2 id="modesHeading" tabindex="-1">Examens et entraînements</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
+      <section class="learning-panel language-panel" aria-labelledby="languageHeading">
+        <h2 id="languageHeading">Écouter et écrire</h2>
+        <p>Retrouve les termes sans propositions ou retranscris ce que tu entends. La dictée porte sur les mots et expressions ; la traduction inclut aussi les définitions.</p>
+        <div class="learning-goal">
+          <label for="languageCategory">Catégorie</label>
+          <select id="languageCategory"><option value="all">Toutes</option><option value="word">Mots métier</option><option value="expression">Expressions</option><option value="definition">Définitions (traduction)</option></select>
+          <label for="languageCount">Volume</label>
+          <select id="languageCount"><option>5</option><option selected>10</option><option>20</option><option value="all">Toutes disponibles</option></select>
+          <button class="primary-btn" id="typedStartBtn">Traduction libre</button>
+          <button class="secondary-btn" id="listeningStartBtn">Dictée anglaise</button>
+        </div>
+        <p id="audioAvailability" role="status"></p>
+        <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
+      </section>
+    </section>
+    <section id="modesView" class="view hidden" aria-labelledby="modesHeading">
+      <div class="section-title"><div><h1 id="modesHeading" tabindex="-1">Examens et QCU</h1><p>Du rapide au plus proche de l’épreuve.</p></div></div>
       <div class="mode-grid" id="modesSection">
         <button class="mode-card" id="smartModeBtn">
           <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Révision intelligente</h3><p>Priorité aux notions jamais vues ou souvent ratées.</p></div>
@@ -562,10 +634,6 @@
         <button class="mode-card" id="exhaustiveModeBtn">
           <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></svg></div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>
           <div class="mode-meta" id="exhaustiveModeMeta"></div>
-        </button>
-        <button class="mode-card" id="libraryBtn">
-          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
-          <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
         </button>
       </div>
 
@@ -600,44 +668,24 @@
         </div>
       </div>
 
-      <section class="learning-panel language-panel" aria-labelledby="languageHeading">
-        <h2 id="languageHeading">Écouter et écrire</h2>
-        <p>Retrouve les termes sans propositions ou retranscris ce que tu entends. La dictée porte sur les mots et expressions ; la traduction inclut aussi les définitions.</p>
-        <div class="learning-goal">
-          <label for="languageCategory">Catégorie</label>
-          <select id="languageCategory"><option value="all">Toutes</option><option value="word">Mots métier</option><option value="expression">Expressions</option><option value="definition">Définitions (traduction)</option></select>
-          <label for="languageCount">Volume</label>
-          <select id="languageCount"><option>5</option><option selected>10</option><option>20</option><option value="all">Toutes disponibles</option></select>
-          <button class="primary-btn" id="typedStartBtn">Traduction libre</button>
-          <button class="secondary-btn" id="listeningStartBtn">Dictée anglaise</button>
-        </div>
-        <p id="audioAvailability" role="status"></p>
-        <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
-      </section>
-      <section class="storage-panel" aria-labelledby="pwaHeading">
-        <h2 id="pwaHeading">Application hors connexion</h2>
-        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
-        <div class="storage-actions">
-          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
-          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
-        </div>
-        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
-      </section>
+    </section>
+    <section id="dataView" class="view hidden" aria-labelledby="dataHeading">
       <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
-        <h2 id="dataHeading" tabindex="-1">Mes données</h2>
+        <h1 id="dataHeading" tabindex="-1">Mes données</h1>
         <p id="storageStatus" role="status">Initialisation du stockage…</p>
-        <div class="storage-actions">
-          <button class="secondary-btn" id="exportBackupBtn">Exporter A4 et A5</button>
+        <div class="report-intro"><h2>Rapport de progression</h2><p>Un PDF lisible avec les résultats de MAALSI 1 et MAALSI 2, les statistiques par catégorie et l’historique des sessions.</p><button class="primary-btn" id="exportPdfBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Télécharger mon rapport PDF</span></button><p class="report-note">Le rapport PDF est destiné à la lecture. Il ne permet pas de restaurer la progression.</p></div>
+        <details class="technical-backup" id="technicalBackup"><summary>Sauvegarde et restauration techniques</summary><p>Conserve une copie restaurable en JSON pour changer d’appareil ou récupérer tes données.</p><div class="storage-actions">
+          <button class="secondary-btn" id="exportBackupBtn">Sauvegarde technique (JSON)</button>
           <button class="secondary-btn" id="importBackupBtn">Restaurer une sauvegarde</button>
           <button class="ghost-btn" id="previousBackupBtn" disabled>Exporter l’état avant restauration</button>
           <input type="file" id="backupFile" accept=".json,application/json" hidden>
-        </div>
+        </div></details>
         <details class="history-details">
           <summary>Historique · <span id="historyCount">0 session(s)</span></summary>
           <div id="historyList"></div>
         </details>
+        <div class="data-reset"><button class="ghost-btn" id="resetBtn">Réinitialiser ce programme</button></div>
       </section>
-      <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
     </section>
 
     <section id="quizView" class="view hidden">
@@ -723,7 +771,7 @@
 
     <section id="libraryView" class="view hidden">
       <div class="section-title">
-        <div><h2 id="libraryHeading" tabindex="-1">Bibliothèque</h2><p>Les formulations sont celles du support fourni.</p></div>
+        <div><h1 id="libraryHeading" tabindex="-1">Bibliothèque</h1><p>Les formulations sont celles du support fourni.</p></div>
         <button class="ghost-btn" id="libraryHomeBtn">Accueil</button>
       </div>
       <div class="library-toolbar">
@@ -733,7 +781,7 @@
           <button class="tab" data-filter="word" aria-pressed="false">Mots</button>
           <button class="tab" data-filter="expression" aria-pressed="false">Expressions</button>
           <button class="tab" data-filter="definition" aria-pressed="false">Définitions</button>
-          <button class="tab hidden" data-filter="new" aria-pressed="false" id="newLibraryTab">Nouveautés A5</button>
+          <button class="tab hidden" data-filter="new" aria-pressed="false" id="newLibraryTab">Nouvelles définitions</button>
         </div>
       </div>
       <div class="library-list" id="libraryList"></div>
@@ -1341,6 +1389,97 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
   }).then(()=>{ready=true;networkStatus();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
 }
 
+// Local, dependency-free PDF 1.4 report using standard Helvetica/WinAnsi fonts.
+function displayProgramName(program){
+  return (program.level==="A4"?"MAALSI 1":program.level==="A5"?"MAALSI 2":program.title)+" — "+program.year;
+}
+function reportHex(value){
+  const special={"€":128,"’":146,"‘":145,"“":147,"”":148,"–":150,"—":151,"…":133,"œ":156,"Œ":140,"Ÿ":159};
+  return Array.from(String(value??"").normalize("NFC"),c=>{
+    const code=c.codePointAt(0);
+    return (special[c]??(code>=32&&code<=255?code:63)).toString(16).padStart(2,"0");
+  }).join("");
+}
+function createProgressPdf(programs,readState,now=new Date()){
+  const pages=[];let commands=[],y=0;
+  const text=(x,top,value,size=11,bold=false,color="0.10 0.16 0.21")=>commands.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+color+" rg 1 0 0 1 "+x+" "+(842-top)+" Tm <"+reportHex(value)+"> Tj ET");
+  const rule=top=>commands.push("0.81 0.85 0.87 RG 0.6 w 44 "+(842-top)+" m 551 "+(842-top)+" l S");
+  function page(){
+    if(commands.length)pages.push(commands);
+    commands=[];y=100;
+    text(44,40,"ENGLISH IT TRAINER",12,true,"0.12 0.35 0.31");
+    text(44,62,"Rapport personnel de progression",19,true);
+    rule(78);
+  }
+  function ensure(height){if(y+height>770)page();}
+  function wrap(value,max=65){
+    const words=String(value).replace(/\s+/g," ").trim().split(" ");const lines=[];let line="";
+    for(const word of words){
+      const parts=word.length>max?word.match(new RegExp(".{1,"+max+"}","gu")):[word];
+      for(const part of parts){if(line&&(line.length+part.length+1>max)){lines.push(line);line="";}line+=(line?" ":"")+part;}
+    }
+    if(line)lines.push(line);return lines.length?lines:[""];
+  }
+  function paragraph(value,{bold=false,size=10,indent=0,max=65}={}){
+    for(const line of wrap(value,max)){ensure(15);text(44+indent,y,line,size,bold);y+=15;}
+  }
+  function section(title){ensure(45);y+=8;text(44,y,title,14,true,"0.12 0.35 0.31");y+=21;rule(y-10);}
+  function metric(label,value){ensure(18);text(44,y,label,11);text(375,y,value,11,true);y+=20;}
+  page();
+  paragraph("Édité le "+now.toLocaleString("fr-FR"),{size:10});
+  paragraph("Données locales des deux programmes. Les scores QCU et les autoévaluations sont distincts.");
+  for(const p of programs){
+    const state=readState(p.id),stats=state.stats||{},history=state.history||[],cards=state.learning?.cards||{};
+    const rows=Object.values(stats),attempts=rows.reduce((n,s)=>n+(s.attempts||0),0),correct=rows.reduce((n,s)=>n+(s.correct||0),0);
+    section(displayProgramName(p));
+    metric("Notions du programme",String(p.data.length));
+    metric("Notions maîtrisées (QCU)",String(p.data.filter(i=>{const s=stats[i.id];return s&&s.correct>=2&&s.correct/s.attempts>=.75;}).length)+" / "+p.data.length);
+    metric("Précision QCU",attempts?Math.round(correct/attempts*100)+" %":"Non évaluée");
+    metric("Tentatives / bonnes réponses",attempts+" / "+correct);
+    metric("Meilleur examen",state.bestExam==null?"Non évalué":state.bestExam+" / "+p.exam.total);
+    metric("Notions planifiées",String(Object.keys(cards).length));
+    metric("Objectif quotidien",String(state.learning?.goal||15));
+    metric("Sessions terminées",String(history.length));
+    if(p.exam.status==="provisional")paragraph("Simulation : format et barème à confirmer auprès du CESI.",{size:10});
+    section("Résultats par catégorie");
+    for(const [type,label] of [["word","Mots métier"],["expression","Expressions"],["definition","Définitions"]]){
+      const group=p.data.filter(i=>i.type===type),seen=group.filter(i=>stats[i.id]?.attempts>0);
+      const n=group.reduce((sum,i)=>sum+(stats[i.id]?.attempts||0),0),c=group.reduce((sum,i)=>sum+(stats[i.id]?.correct||0),0);
+      paragraph(label+" : "+seen.length+"/"+group.length+" notions travaillées en QCU ; "+(n?Math.round(c/n*100)+" % de réussite":"non évalué"));
+    }
+    section("Historique des sessions");
+    if(!history.length)paragraph("Aucune session terminée enregistrée.");
+    for(const session of [...history].reverse()){
+      ensure(45);paragraph(new Date(session.finishedAt).toLocaleString("fr-FR")+"  |  "+session.score+"/"+session.total+" ("+Math.round(session.score/session.total*100)+" %)",{bold:true});
+      paragraph(session.title.replace(/\bA4\b/g,"MAALSI 1").replace(/\bA5\b/g,"MAALSI 2"),{indent:8,max:65});
+    }
+    section("Suivi des notions travaillées");
+    const worked=p.data.filter(i=>stats[i.id]?.attempts||cards[i.id]);
+    if(!worked.length)paragraph("Aucune notion travaillée enregistrée.");
+    for(const item of worked){
+      const stat=stats[item.id],card=cards[item.id];
+      ensure(50);paragraph(item.answer,{bold:true,max:65});
+      paragraph("QCU : "+(stat?stat.correct+"/"+stat.attempts+" bonnes réponses":"non évalué")+" ; prochaine révision : "+(card?new Date(card.dueAt).toLocaleDateString("fr-FR"):"non planifiée"),{indent:8,max:65});
+    }
+    y+=12;
+  }
+  section("À propos du rapport");
+  paragraph("Ce document résume la progression locale et ne contient pas les données nécessaires à une restauration. Pour transférer ou restaurer tes données, utilise la sauvegarde technique.");
+  pages.push(commands);
+  const objects=[null,"<< /Type /Catalog /Pages 2 0 R >>","", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
+  const kids=[];
+  pages.forEach((ops,index)=>{
+    const pageId=objects.length,streamId=pageId+1;kids.push(pageId+" 0 R");
+    const body=ops.join("\n")+"\nBT /F1 9 Tf 0.3 0.35 0.4 rg 1 0 0 1 44 38 Tm <"+reportHex("Document personnel — "+(index+1)+"/"+pages.length)+"> Tj ET\n";
+    objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+streamId+" 0 R >>","<< /Length "+body.length+" >>\nstream\n"+body+"endstream");
+  });
+  objects[2]="<< /Type /Pages /Count "+pages.length+" /Kids ["+kids.join(" ")+"] >>";
+  let pdf="%PDF-1.4\n";const offsets=[0];
+  for(let i=1;i<objects.length;i++){offsets.push(pdf.length);pdf+=i+" 0 obj\n"+objects[i]+"\nendobj\n";}
+  const xref=pdf.length;pdf+="xref\n0 "+objects.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+objects.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+  return new TextEncoder().encode(pdf);
+}
+
 
 function mountApp(entries) {
     const programs = preparePrograms(entries);
@@ -1348,7 +1487,10 @@ function mountApp(entries) {
     let DATA = program.data;
     const TYPE_LABELS = { word: "Mot métier", expression: "Expression métier", definition: "Définition expert" };
     const $ = (id) => document.getElementById(id);
-    const views = ["homeView", "quizView", "resultView", "libraryView"];
+    const sections={home:"homeView",learning:"learningView",modes:"modesView",library:"libraryView",data:"dataView"};
+    const headings={homeView:"homeHeading",learningView:"learningHeading",modesView:"modesHeading",libraryView:"libraryHeading",dataView:"dataHeading"};
+    const views = [...Object.values(sections),"quizView","resultView"];
+    let currentView="homeView",currentRoute="home",initialized=false;
     let appState = defaultState();
     let restoring = false;
     const repository = createProgressRepository(programs,{onStatus:(status,message)=>{
@@ -1360,19 +1502,46 @@ function mountApp(entries) {
     let libraryFilter = "all";
     let toastTimer = null;
 
-    function showView(id) {
+    function showView(id,routeMode="push") {
+      if(!views.includes(id))return;
       if(id!=="quizView")stopSpeech();
-      views.forEach(v => $(v).classList.toggle("hidden", v !== id));
-      $("programSelect").disabled = id === "quizView";
+      currentView=id;
+      views.forEach(v=>$(v).classList.toggle("hidden",v!==id));
+      $("programSelect").disabled=id==="quizView";
       $("mainNav").classList.toggle("hidden",id==="quizView"||id==="resultView");
+      const section=Object.keys(sections).find(key=>sections[key]===id);
+      if(section){
+        currentRoute=section;
+        const hash="#"+section;
+        if(location.hash!==hash&&routeMode!=="none"){
+          if(routeMode==="replace")history.replaceState(null,"",hash);
+          else history.pushState(null,"",hash);
+        }
+      }
       document.querySelectorAll("#mainNav button").forEach(button=>{
-        if(button.dataset.section===(id==="libraryView"?"library":"home")&&(id==="homeView"||id==="libraryView"))button.setAttribute("aria-current","page");
+        if(button.dataset.section===section)button.setAttribute("aria-current","page");
         else button.removeAttribute("aria-current");
       });
-      window.scrollTo({ top: 0, behavior: "instant" });
-      if(id==="libraryView")$("libraryHeading").focus({preventScroll:true});
-      if(id==="resultView")$("resultTitle").focus({preventScroll:true});
+      if(id==="dataView")renderHistory();
+      if(id==="libraryView")renderLibrary();
+      window.scrollTo({top:0,behavior:"instant"});
+      const heading=$(headings[id]||(id==="resultView"?"resultTitle":"questionText"));
+      if(initialized&&heading)heading.focus({preventScroll:true});
     }
+
+    function routeFromUrl(){
+      const route=location.hash.slice(1);
+      if(currentView==="quizView"){
+        history.replaceState(null,"","#"+currentRoute);
+        toast("Termine ou quitte la session avant de changer de page.");
+        return;
+      }
+      if(!Object.hasOwn(sections,route)){if(route==="mainContent")return;showView("homeView","replace");return;}
+      quiz=null;updateDashboard();showView(sections[route],"none");
+    }
+
+    window.addEventListener("popstate",()=>{if(initialized)routeFromUrl();});
+    window.addEventListener("hashchange",()=>{if(initialized&&location.hash!=="#"+currentRoute)routeFromUrl();});
 
     function persistProgress() {
       const ok=repository.save(program.id,appState);
@@ -1657,7 +1826,7 @@ function mountApp(entries) {
       $("resultPercent").textContent = `${percent} %`;
       $("resultTitle").textContent = percent >= 80 ? "Très bonne session" : percent >= 60 ? "Bonne base, continue" : "Encore quelques tours et ça va rentrer";
       $("resultMessage").textContent = quiz.exam
-        ? (program.exam.status === "provisional" ? "Simulation A5 : barème sur 150, format à confirmer auprès du CESI." : "Barème A4 historique : 100/75/50 bonnes réponses.")
+        ? (program.exam.status === "provisional" ? "Simulation MAALSI 2 : barème sur 150, format à confirmer auprès du CESI." : "Barème MAALSI 1 historique : 100/75/50 bonnes réponses.")
         : quiz.practiceMode ? "Entraînement linguistique enregistré dans l’historique et le planning, sans modifier tes statistiques QCU." : quiz.flash ? "Autoévaluation enregistrée dans le planning de mémorisation, sans modifier tes statistiques QCU." : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
       if (quiz.exam && total === program.exam.total) {
@@ -1733,7 +1902,8 @@ function mountApp(entries) {
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
-      renderHistory();
+      $("historyCount").textContent=(appState.history||[]).length+" session(s) terminée(s)";
+      if(currentView==="dataView")renderHistory();
       renderLearning();
       const saved=restoreExam(program,appState.activeExam);
       $("resumeExamBtn").classList.toggle("hidden",!saved);
@@ -1871,24 +2041,24 @@ function mountApp(entries) {
     }
 
     function resetProgress() {
-      if (!confirm(`Effacer la progression, les examens et l’historique de ${program.title} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
+      if (!confirm(`Effacer la progression, les examens et l’historique de ${displayProgramName(program)} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
       persistProgress();
       updateDashboard();
-      toast(`Progression ${program.title} réinitialisée.`);
+      toast(`Progression ${displayProgramName(program)} réinitialisée.`);
     }
 
     function renderProgram() {
       const c = program.counts;
       const isProvisional = program.exam.status === "provisional";
       const news = (program.newDefinitionIds || []).length;
-      document.title = "English IT Trainer - " + program.title;
+      document.title = "English IT Trainer - " + displayProgramName(program);
       $("programSelect").value = program.id;
-      $("programSubtitle").textContent = `${program.title} · ${c.total} entrées`;
+      $("programSubtitle").textContent = `${displayProgramName(program)} · ${c.total} entrées`;
       $("programIntro").textContent = `${c.word} mots, ${c.expression} expressions listées et ${c.definition} définitions issus du support. Une question, quatre choix, une seule bonne réponse.`;
       $("examModeDescription").textContent = `${program.exam.total} questions, sans correction immédiate, avec note A à D.${isProvisional ? " Format provisoire." : ""}`;
-      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format A4 · quotas fixes";
+      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format MAALSI 1 · quotas fixes";
       $("exhaustiveModeMeta").textContent=c.total+" questions · sans note A à D";
       $("libraryModeMeta").textContent = `Consulter les ${c.total} entrées`;
       for (const [type,label] of [["word","mots métier"],["expression","expressions métier"],["definition","définitions expert"]]) {
@@ -1909,7 +2079,7 @@ function mountApp(entries) {
     function selectProgram(id) {
       const next = programs.find(p=>p.id===id);
       if (!next || next===program || !$("quizView").classList.contains("hidden")) { $("programSelect").value=program.id; return; }
-      const inLibrary = !$("libraryView").classList.contains("hidden");
+      const destination=Object.hasOwn(headings,currentView)?currentView:"homeView";
       quiz = null;
       program = next;
       DATA = program.data;
@@ -1920,28 +2090,21 @@ function mountApp(entries) {
       $("categorySelect").value = "all";
       document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.filter==="all";tab.classList.toggle("active",active);tab.setAttribute("aria-pressed",String(active));});
       renderProgram();
-      if (inLibrary) renderLibrary();
-      else showView("homeView");
+      showView(destination,"replace");
     }
 
     for (const p of programs) {
       const option = document.createElement("option");
       option.value = p.id;
-      option.textContent = p.title;
+      option.textContent = displayProgramName(p);
       $("programSelect").appendChild(option);
     }
     $("programSelect").addEventListener("change", event=>selectProgram(event.target.value));
 
     $("mainNav").addEventListener("click",event=>{
       const button=event.target.closest("[data-section]");
-      if(!button||!$("quizView").classList.contains("hidden"))return;
-      const section=button.dataset.section;
-      if(section==="library"){showView("libraryView");renderLibrary();return;}
-      quiz=null;updateDashboard();showView("homeView");
-      document.querySelectorAll("#mainNav button").forEach(b=>b.removeAttribute("aria-current"));
-      button.setAttribute("aria-current","page");
-      const heading=$({home:"homeHeading",learning:"learningHeading",modes:"modesHeading",data:"dataHeading"}[section]);
-      heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start",behavior:"instant"});
+      if(!button||currentView==="quizView")return;
+      quiz=null;updateDashboard();showView(sections[button.dataset.section]);
     });
     $("typedStartBtn").addEventListener("click",()=>startLanguage("typed"));
     $("listeningStartBtn").addEventListener("click",()=>startLanguage("listening"));
@@ -1984,7 +2147,7 @@ function mountApp(entries) {
         immediate: $("instantToggle").checked
       });
     });
-    $("libraryBtn").addEventListener("click", () => { showView("libraryView"); renderLibrary(); });
+    $("libraryBtn").addEventListener("click", () => showView("libraryView"));
     $("libraryHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("homeBtn").addEventListener("click", () => { if (!$("quizView").classList.contains("hidden")) { quitQuiz(); return; } quiz = null; updateDashboard(); showView("homeView"); });
     $("quitQuizBtn").addEventListener("click", quitQuiz);
@@ -1998,6 +2161,15 @@ function mountApp(entries) {
     $("restartBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resultHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resetBtn").addEventListener("click", resetProgress);
+    $("exportPdfBtn").addEventListener("click",()=>{
+      try{
+        const bytes=createProgressPdf(programs,id=>repository.read(id));
+        const blob=new Blob([bytes],{type:"application/pdf"});
+        const href=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=href;link.download="english-it-trainer-progression-"+new Date().toISOString().slice(0,10)+".pdf";
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+      }catch{toast("Impossible de générer le rapport PDF. Réessaie depuis Mes données.");}
+    });
     $("exportBackupBtn").addEventListener("click",()=>downloadBackup(repository.backup(program.id),"english-it-trainer-sauvegarde.json"));
     $("previousBackupBtn").addEventListener("click",()=>{const backup=repository.previousBackup();if(backup)downloadBackup(backup,"english-it-trainer-avant-restauration.json");});
     $("importBackupBtn").addEventListener("click",()=>$("backupFile").click());
@@ -2035,7 +2207,7 @@ function mountApp(entries) {
     });
 
     function refreshLearningWhenHome(){
-      if(!document.querySelector("main").inert && !$("homeView").classList.contains("hidden"))renderLearning();
+      if(!document.querySelector("main").inert && (currentView==="homeView"||currentView==="learningView"))renderLearning();
     }
     window.addEventListener("focus",refreshLearningWhenHome);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
@@ -2046,6 +2218,7 @@ function mountApp(entries) {
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";
       renderProgram();
+      initialized=true;routeFromUrl();
       $("previousBackupBtn").disabled=!repository.previousBackup();
       $("importBackupBtn").disabled=repository.getStatus()==="fallback";
     }).catch(()=>toast("Initialisation du stockage impossible. Recharge la page.")).finally(()=>{document.querySelector("main").inert=false;});
