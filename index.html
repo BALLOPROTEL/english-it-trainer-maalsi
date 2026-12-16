@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
   <title>English IT Trainer</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yGyMPAIdXit+3youbCQtU/U8QPsrJmmhdGtmkAGCruk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ls3znZBPRZDC/F+/LdUrH3p36EG6Eh029xNjMUwNftA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -496,6 +496,12 @@
       .hero,.learning-panel,.storage-panel,.setup-card,.panel,.question-card { padding:12px 0; }
       #exportPdfBtn { width:100%;justify-content:center; }
     }
+
+    /* Explicit update action outside session views; no automatic reload. */
+    .pwa-update-notice { display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:0 0 16px; }
+    .pwa-update-notice p { margin:0;font-size:.92rem; }
+    .main-nav.hidden + .pwa-update-notice { display:none; }
+    @media(max-width:640px){.pwa-update-notice{flex-direction:column;align-items:stretch;}.pwa-update-notice button{width:100%;}}
   </style>
 </head>
 <body>
@@ -528,6 +534,10 @@
       <button type="button" data-section="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg><span>Bibliothèque</span></button>
       <button type="button" data-section="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 15v-3m4 3V8m4 7v-5"/></svg><span>Mes données</span></button>
     </nav>
+    <div id="pwaUpdateNotice" class="pwa-update-notice hidden">
+      <p role="status"><strong>Nouvelle version disponible</strong><br>Applique-la sans effacer ta progression.</p>
+      <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+    </div>
     <section id="homeView" class="view">
       <div class="hero">
         <div class="hero-grid">
@@ -570,8 +580,9 @@
         <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
         <div class="storage-actions">
           <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
-          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+          <button type="button" class="secondary-btn" id="checkUpdateBtn">Rechercher une mise à jour</button>
         </div>
+        <p>Interface MAALSI 1 / MAALSI 2 · V2.0 RC. <a href="./refresh.html">Dépannage de la mise à jour</a> (en ligne uniquement).</p>
         <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
       </section>
       <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
@@ -1339,10 +1350,12 @@ function speakText(text,toast,options={}){
 // PWA registration is limited to final HTML builds, not Vite dev or file://.
 function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
   const status=document.getElementById("pwaStatus"),install=document.getElementById("installAppBtn"),update=document.getElementById("updateAppBtn");
-  if(!status||!install||!update)return;
+  const notice=document.getElementById("pwaUpdateNotice"),check=document.getElementById("checkUpdateBtn");
+  if(!status||!install||!update||!notice||!check)return;
   let prompt=null,registration=null,updating=false,ready=false;
   const setStatus=text=>{status.textContent=text;};
   if(!document.querySelector('link[rel="manifest"]')||!window.isSecureContext||!("serviceWorker" in navigator)||!["https:","http:"].includes(location.protocol)){
+    check.disabled=true;
     setStatus("Mode autonome : installation hors connexion indisponible sur cette adresse.");
     return;
   }
@@ -1352,7 +1365,7 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
     else if(ready)setStatus("Prêt pour une utilisation hors connexion.");
     else setStatus("Préparation du cache hors connexion…");
   }
-  window.addEventListener("online",networkStatus);
+  window.addEventListener("online",()=>{networkStatus();checkUpdate();});
   window.addEventListener("offline",networkStatus);
   window.addEventListener("beforeinstallprompt",event=>{
     event.preventDefault();prompt=event;install.classList.remove("hidden");
@@ -1364,11 +1377,25 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
     try{await event.prompt();await event.userChoice;}catch{notify("Installation indisponible. Utilise le menu du navigateur.");}
   });
   function showUpdate(){
-    if(registration?.waiting&&navigator.serviceWorker.controller){
-      update.classList.remove("hidden");
-      networkStatus();
-    }
+    const available=!!registration?.waiting&&!!navigator.serviceWorker.controller;
+    notice.classList.toggle("hidden",!available);
+    update.classList.toggle("hidden",!available);
+    networkStatus();
   }
+  let lastCheck=0,checking=false;
+  async function checkUpdate(manual=false){
+    if(!registration||!navigator.onLine||checking)return;
+    if(!manual&&Date.now()-lastCheck<30000)return;
+    checking=true;check.disabled=true;lastCheck=Date.now();
+    try{
+      await registration.update();
+      showUpdate();
+      if(manual&&!registration.waiting&&!registration.installing)notify("Aucune nouvelle mise à jour détectée.");
+    }catch{if(manual)notify("Vérification indisponible. Réessaie avec une connexion Internet.");}
+    finally{checking=false;check.disabled=false;}
+  }
+  check.addEventListener("click",()=>checkUpdate(true));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
   update.addEventListener("click",async()=>{
     if(updating||!registration?.waiting)return;
     if(!canReload()){notify("Termine ou mets en pause ta session avant la mise à jour.");return;}
@@ -1379,7 +1406,7 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
   });
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
     if(updating)location.reload();
-    else {ready=true;networkStatus();}
+    else {ready=true;showUpdate();}
   });
   networkStatus();
   navigator.serviceWorker.register(new URL("./sw.js",document.baseURI),{scope:"./",updateViaCache:"none"}).then(reg=>{
@@ -1392,7 +1419,7 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
     watch(reg.installing);
     reg.addEventListener("updatefound",()=>watch(reg.installing));
     return navigator.serviceWorker.ready;
-  }).then(()=>{ready=true;networkStatus();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
+  }).then(()=>{ready=true;showUpdate();checkUpdate();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
 }
 
 // Local, dependency-free PDF 1.4 report using standard Helvetica/WinAnsi fonts.
@@ -2225,7 +2252,7 @@ function mountApp(entries) {
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
     setInterval(refreshLearningWhenHome,60000);
 
-    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&!$("homeView").classList.contains("hidden"),flush:()=>repository.flush(),notify:toast});
+    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&Object.hasOwn(headings,currentView),flush:()=>repository.flush(),notify:toast});
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";

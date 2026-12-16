@@ -484,3 +484,9 @@
       .hero,.learning-panel,.storage-panel,.setup-card,.panel,.question-card { padding:12px 0; }
       #exportPdfBtn { width:100%;justify-content:center; }
     }
+
+    /* Explicit update action outside session views; no automatic reload. */
+    .pwa-update-notice { display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:0 0 16px; }
+    .pwa-update-notice p { margin:0;font-size:.92rem; }
+    .main-nav.hidden + .pwa-update-notice { display:none; }
+    @media(max-width:640px){.pwa-update-notice{flex-direction:column;align-items:stretch;}.pwa-update-notice button{width:100%;}}

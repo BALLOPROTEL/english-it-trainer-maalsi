@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 const dirs=['src','scripts','tests'];
 function list(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(path.join(dir,e.name)):[path.join(dir,e.name)]);}
-const js=dirs.flatMap(list).filter(p=>/\.(?:mjs|js)$/.test(p));
+const js=[...dirs.flatMap(list).filter(p=>/\.(?:mjs|js)$/.test(p)),'refresh.js'];
 for(const file of js)execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 for(const file of list('src').filter(p=>p.endsWith('.js'))){
   const source=fs.readFileSync(file,'utf8');

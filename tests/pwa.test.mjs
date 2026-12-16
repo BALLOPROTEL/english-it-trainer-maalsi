@@ -36,3 +36,11 @@ test('Standalone CSP uses exact script hash and denies eval/external scripts',()
   assert.ok(csp.includes("base-uri 'none'"));
   assert.ok(read('index.html').length<300*1024,'Standalone size budget 300 KiB');
 });
+
+test('Dépannage en ligne indépendant de l’ancien cache et non destructif',()=>{
+  const html=read('refresh.html').toString('utf8'),js=read('refresh.js').toString('utf8');
+  assert.ok(html.includes('id="refreshBtn"'));assert.ok(html.includes('script-src'));
+  assert.ok(js.includes('registration.update()'));assert.ok(js.includes('ACTIVATE_UPDATE'));
+  assert.ok(!/\.(?:clear|deleteDatabase|removeItem|unregister)\s*\(/.test(js));
+  assert.ok(!JSON.parse(read('sw.js').toString('utf8').match(/const FILES = (.*);/)[1]).some(x=>x.startsWith('refresh.')));
+});
