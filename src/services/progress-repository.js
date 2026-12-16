@@ -68,8 +68,14 @@ export function makeSessionRecord(quiz,result,now=new Date().toISOString()) {
   return {id:quiz.sessionId,title:quiz.title,exam:quiz.exam,finishedAt:now,total:result.total,score:result.score,
     rows:result.rows.map(row=>({id:row.item.id,selected:row.selected,...(row.practiceMode?{practiceMode:row.practiceMode,typedResponse:row.typedResponse}:{})}))};
 }
-export function newSessionId() {
-  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+export function newSessionId(provider=globalThis.crypto) {
+  if(typeof provider?.randomUUID==="function")return provider.randomUUID();
+  if(typeof provider?.getRandomValues!=="function")throw Error("Générateur cryptographique indisponible sur ce navigateur.");
+  const bytes=provider.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;
+  bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
 }
 function requestProgress(req) {
   return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error("IndexedDB : requête échouée"));});

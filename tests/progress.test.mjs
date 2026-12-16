@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createProgressRepository,validateProgressBackup,makeProgressBackup,makeSessionRecord} from '../src/services/progress-repository.js';
+import {createProgressRepository,validateProgressBackup,makeProgressBackup,makeSessionRecord,newSessionId} from '../src/services/progress-repository.js';
 import {defaultState,storageKeyFor} from '../src/services/storage.js';
 import {newExam,snapshotExam} from '../src/core/exam-engine.js';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
@@ -45,4 +45,23 @@ test('Import refusé si IndexedDB indisponible : source intacte',async()=>{
   const repo=createProgressRepository(programs,{storage,indexedDB:null});await repo.initialize();
   const before=storage.getItem(key);const backup=repo.backup(a4.id);backup.programs[a4.id].bestExam=120;
   await assert.rejects(repo.restore(backup,a4.id));assert.equal(storage.getItem(key),before);
+});
+
+test('Identifiants de session : UUID natif, repli cryptographique et absence de source sûre',()=>{
+  const native='12345678-1234-4234-8234-123456789abc';
+  assert.equal(newSessionId({randomUUID:()=>native}),native);
+  let calls=0;
+  const provider={getRandomValues(bytes){calls++;bytes.fill(255);return bytes;}};
+  assert.equal(newSessionId(provider),'ffffffff-ffff-4fff-bfff-ffffffffffff');
+  assert.equal(calls,1);
+  assert.throws(()=>newSessionId({}),/cryptographique indisponible/);
+  const ids=new Set(Array.from({length:100},()=>newSessionId()));
+  assert.equal(ids.size,100);
+  for(const id of ids)assert.match(id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+test('Les anciens identifiants de session demeurent restaurables',()=>{
+  const exam=newExam(a5,'Ancien examen');exam.sessionId='legacy-abc123';
+  const state={...defaultState(),activeExam:snapshotExam(a5,exam)};
+  const backup=makeProgressBackup(programs,id=>id===a5.id?state:defaultState(),a5.id);
+  assert.deepEqual(validateProgressBackup(programs,backup),backup);
 });
