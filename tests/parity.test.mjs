@@ -23,7 +23,7 @@ test('Refonte LOT-07 : tous les contrôles historiques sont conservés, IDs uniq
   assert.equal(new Set(all).size,all.length);
   for(const id of ids(baseline))assert.ok(all.includes(id),id);
   assert.ok(!/(linear|radial|conic)-gradient\(/.test(css));
-  assert.ok(!/box-shadow:\s*(?!none\b)[^;]+;/.test(css));
+  assert.ok([...css.matchAll(/box-shadow:\s*([^;]+);/g)].every(m=>m[1].trim()==='none'));
   assert.ok(current.includes('aria-label="Navigation principale"'));
   assert.ok(current.includes('prefers-reduced-motion')||css.includes('prefers-reduced-motion'));
 });
