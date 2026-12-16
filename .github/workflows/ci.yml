@@ -3,12 +3,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'feat/lot-02-a5-catalogue']
+    branches: [main, 'feat/lot-03-multi-programmes']
 permissions:
   contents: read
 jobs:
   parity:
-    name: A4 parity and build
+    name: A4/A5 parity and build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5

@@ -84,5 +84,71 @@ try{
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await test('Isolation multi-programmes : '+entry,async()=>{
+      const context=await browser.newContext();
+      try{
+        const page=await context.newPage(); const errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        const original=await page.evaluate(k=>localStorage.getItem(k),key);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('#masteredStat').textContent(),'0/151');
+        assert.equal(await page.locator('#bestStat').textContent(),'—');
+        assert.equal(await page.locator('#mistakesStat').textContent(),'0');
+        assert.match(await page.locator('#programNote').textContent(),/provisoire/);
+        assert.equal(await page.locator('#examDateLabel').textContent(),'Date à confirmer');
+        await page.locator('#libraryBtn').click();
+        assert.equal(await page.locator('.library-item').count(),151);
+        await page.locator('#newLibraryTab').click();
+        assert.equal(await page.locator('.library-item').count(),25);
+        await page.locator('#librarySearch').fill('SWOT');
+        assert.equal(await page.locator('.library-item').count(),1);
+        assert.match(await page.locator('.library-definition-fr').textContent(),/Forces/);
+        await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        assert.equal(await page.locator('.library-item').count(),126);
+        assert.equal(await page.locator('#newLibraryTab').isVisible(),false);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('.library-item').count(),151);
+        await page.locator('#libraryHomeBtn').click();
+        await page.locator('#categorySelect').selectOption('new');
+        await page.locator('#countSelect').selectOption('all');
+        await page.locator('#customStartBtn').click();
+        assert.match(await page.locator('#quizCounter').textContent(),/1 sur 25/);
+        assert.equal(await page.locator('#programSelect').isDisabled(),true);
+        await page.locator('#unknownBtn').click();
+        await page.locator('#quitQuizBtn').click();
+        assert.equal(await page.locator('#mistakesStat').textContent(),'1');
+        const k5=key+':maalsi-a5-2027';
+        const newState=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),k5);
+        assert.equal(Object.keys(newState.stats).length,1);
+        assert.match(Object.keys(newState.stats)[0],/^d(2[6-9]|[34][0-9]|50)$/);
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.reload();
+        await page.waitForFunction(()=>document.querySelector('#masteredStat').textContent==='0/151');
+        assert.equal(await page.locator('#programSelect').inputValue(),'maalsi-a5-2027');
+        assert.equal(await page.locator('#mistakesStat').textContent(),'1');
+        await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        assert.equal(await page.locator('#bestStat').textContent(),'111/125');
+        assert.equal(await page.locator('#masteredStat').textContent(),'1/126');
+        assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        page.once('dialog',d=>d.accept()); await page.locator('#resetBtn').click();
+        assert.equal(await page.locator('#mistakesStat').textContent(),'0');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.locator('#examStartBtn').click();
+        assert.match(await page.locator('#quizCounter').textContent(),/1 sur 150/);
+        assert.match(await page.locator('#quizModeTitle').textContent(),/provisoire/);
+        await page.locator('#unknownBtn').click();
+        await page.locator('#homeBtn').click();
+        await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        await page.waitForTimeout(250);
+        assert.equal(await page.locator('#homeView').isVisible(),true);
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

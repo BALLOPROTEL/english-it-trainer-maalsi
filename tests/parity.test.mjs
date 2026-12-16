@@ -15,10 +15,16 @@ test('Catalogue: égalité profonde des 126 entrées, champs, ordre et IDs',()=>
   assert.equal(new Set(data.map(x=>x.id)).size,126);
   assert.deepEqual(['word','expression','definition'].map(t=>data.filter(x=>x.type===t).length),[50,51,25]);
 });
-test('CSS et structure HTML A4 identiques à la référence',()=>{
-  assert.equal(read('src/styles/app.css'),legacy.match(/  <style>\n([\s\S]*?)  <\/style>/)[1]);
+test('CSS et structure HTML A4 préservées hors ajouts multi-programmes documentés',()=>{
+  assert.ok(read('src/styles/app.css').startsWith(legacy.match(/  <style>\n([\s\S]*?)  <\/style>/)[1]));
   const strip=s=>s.replace(/  <style>\n[\s\S]*?  <\/style>/,'  <link rel="stylesheet" href="./styles/app.css">').replace(/  <script>\n[\s\S]*?  <\/script>/,'  <script type="module" src="./main.js"></script>');
-  assert.equal(read('src/index.html'),strip(legacy));
+  let template = read('src/index.html');
+  template = template.replace("    <div class=\"program-switch\" id=\"programSwitch\">\n      <label for=\"programSelect\">Programme de révision</label>\n      <select id=\"programSelect\" aria-label=\"Programme de révision\"></select>\n    </div>\n",'');
+  for(const [before,after] of [["<div class=\"brand-subtitle\">","<div class=\"brand-subtitle\" id=\"programSubtitle\">"],["<p>50 mots, 51 expressions listées","<p id=\"programIntro\">50 mots, 51 expressions listées"],["<strong>17 juillet</strong>","<strong id=\"examDateLabel\">17 juillet</strong>"],["<span>Vendredi matin · <b id=\"countdownText\">","<span><span id=\"examDateNote\">Vendredi matin</span> · <b id=\"countdownText\">"],["<p>125 questions tirées du support","<p id=\"examModeDescription\">125 questions tirées du support"],["<div class=\"mode-meta\">Format complet","<div class=\"mode-meta\" id=\"examModeMeta\">Format complet"],["<div class=\"mode-meta\">Consulter les 126 entrées","<div class=\"mode-meta\" id=\"libraryModeMeta\">Consulter les 126 entrées"],["<option value=\"definition\">25 définitions expert</option>","<option value=\"definition\">25 définitions expert</option>\n              <option value=\"new\" id=\"newCategory\" hidden disabled>Nouvelles définitions</option>"],["<p class=\"footer-note\">","<p class=\"footer-note\" id=\"programNote\">"],["<button class=\"tab\" data-filter=\"definition\">Définitions</button>","<button class=\"tab\" data-filter=\"definition\">Définitions</button>\n          <button class=\"tab hidden\" data-filter=\"new\" id=\"newLibraryTab\">Nouveautés A5</button>"]]) {
+    assert.ok(template.includes(after),after);
+    template=template.replace(after,before);
+  }
+  assert.equal(template,strip(legacy));
 });
 test('Artefact Pages reproductible, JavaScript analysable, aucun import externe',()=>{
   const artifact=read('index.html');
