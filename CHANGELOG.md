@@ -56,3 +56,6 @@
 
 ## Référence A4 2026
 - Commit 7558841368f79a7e31bcef267627a3c087abaa32, 126 entrées, application statique publiée sur GitHub Pages.
+
+### Correctif de sécurité de la release candidate
+- Remplace le fallback Math.random des identifiants de session par Web Crypto ; anciens identifiants conservés, tests ciblés ajoutés.

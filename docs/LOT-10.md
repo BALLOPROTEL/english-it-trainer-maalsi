@@ -36,3 +36,6 @@ GO pour la recette automatisée du candidat, NO GO pour une release stable décl
 
 ## Retouches finales demandées avant certification
 Interface aplatie, icônes SVG, badges décoratifs retirés, arrondis harmonisés, aucune animation répétitive ; cinq pages à fragments (accueil, apprendre, examens, bibliothèque, données), noms MAALSI 1/2 uniquement à l'affichage, génération PDF locale, sauvegarde JSON technique conservée. Tests ajoutés : navigation, historique navigateur, reload, isolation, export PDF et structure PDF. Rejouer toutes les CI avant fusion. Les réserves de recette humaine restent ouvertes.
+
+## Vérification post-fusion PR #25 et remédiation ciblée
+Main 402e35dc52a87fb80a59b3e0969a4947f33e3a8a : CI 49832048283 et Pages 49832045306 success, 40 tests Node, 20 Chromium, 4 Firefox/WebKit, npm audit 0. Protection main active. Les trois résultats SARIF js/insecure-randomness concernent newSessionId, non l'authentification. Remplacement du fallback Math.random par UUID v4 construit avec crypto.getRandomValues, conservation de randomUUID natif, refus explicite en l'absence de source cryptographique. Les anciens IDs restent valides ; test de parité du service limité à cette modification exacte. Résultats de la nouvelle CI à vérifier avant fusion. Les autres réserves et la checklist humaine restent ouvertes.

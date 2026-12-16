@@ -20,3 +20,6 @@ Format A5 provisoire, pas de date officielle, pas de compte cloud ni synchronisa
 4. Vérifier le tag et la release ; garder l'archive A4. Clôturer #11 seulement après preuve et décision.
 
 Le connecteur GitHub utilisé ne propose ni création de tag/release ni suppression de branche ; la publication pourra être faite dans Releases → Draft a new release, ou via gh CLI. Ne pas publier v2.0.0 sur le candidat rc.1.
+
+## Dernières finitions
+Les cinq pages indépendantes, les noms MAALSI 1/2 et le rapport PDF sont intégrés à la RC. Remédiation ciblée de la génération des IDs de session en cours de validation. Les données existantes et la sauvegarde technique restaurable sont conservées. Pas de release stable avant décision explicite et preuves requises.
