@@ -1,0 +1,64 @@
+{
+  "id": "maalsi-a5-2027",
+  "year": 2027,
+  "level": "A5",
+  "title": "MAALSI A5 — 2027",
+  "catalogue": "../catalogue/maalsi-a5-2027.json",
+  "source": {
+    "title": "Consignes - Vocabulaire anglais - MAALSI A5",
+    "documentDate": "2021-09-01",
+    "pages": 11,
+    "pdfSha256": "338015ae46c687c95946349643f3af52f7c72e3cc3b6cb257d6b0041d454bf37",
+    "canonicalCatalogueSha256": "c0f01696d128d58ef9f5b90d6bed7df153b99ec539c99c18c23816d2bca52208"
+  },
+  "counts": {
+    "word": 50,
+    "expression": 51,
+    "definition": 50,
+    "total": 151
+  },
+  "exam": {
+    "status": "provisional",
+    "date": null,
+    "quotas": {
+      "word": 50,
+      "expression": 50,
+      "definition": 50
+    },
+    "total": 150,
+    "grades": {
+      "A": 120,
+      "B": 90,
+      "C": 60,
+      "D": 0
+    },
+    "sourceConflict": "Page 1: évaluation mentionne 25 définitions ; liste et barème indiquent 50 et 150. 51 expressions réellement listées. À confirmer avec le pilote CESI."
+  },
+  "newDefinitionIds": [
+    "d26",
+    "d27",
+    "d28",
+    "d29",
+    "d30",
+    "d31",
+    "d32",
+    "d33",
+    "d34",
+    "d35",
+    "d36",
+    "d37",
+    "d38",
+    "d39",
+    "d40",
+    "d41",
+    "d42",
+    "d43",
+    "d44",
+    "d45",
+    "d46",
+    "d47",
+    "d48",
+    "d49",
+    "d50"
+  ]
+}
