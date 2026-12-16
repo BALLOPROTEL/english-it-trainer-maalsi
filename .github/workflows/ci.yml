@@ -3,19 +3,30 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'chore/lot-00-foundation']
+    branches: [main, 'refactor/lot-01-modular-a4']
 permissions:
   contents: read
 jobs:
-  baseline:
-    name: A4 baseline checks
+  parity:
+    name: A4 parity and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/baseline.test.cjs
+      - run: npm test
+      - run: npm run check:standalone
+      - run: npm install --no-audit --no-fund
+      - name: Lockfile evidence (initial generation)
+        run: |
+          echo LOCKFILE_BEGIN
+          cat package-lock.json
+          echo LOCKFILE_END
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

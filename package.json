@@ -1,0 +1,19 @@
+{
+  "name": "english-it-trainer-maalsi",
+  "version": "2.0.0-dev.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "check:standalone": "node scripts/build-standalone.mjs --check",
+    "test": "node --test tests/parity.test.mjs",
+    "test:browser": "node tests/browser.test.mjs",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "8.4.4",
+    "playwright": "1.57.0"
+  }
+}
