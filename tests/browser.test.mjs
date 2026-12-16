@@ -302,5 +302,62 @@ try{
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await test('UX responsive, navigation et contrastes : '+entry,async()=>{
+      const context=await browser.newContext({viewport:{width:320,height:780},reducedMotion:'reduce'});
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
+        const noOverflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Débordement horizontal');
+        const contrast=async()=>page.evaluate(()=>{
+          function rgb(s){return s.match(/[\\d.]+/g).slice(0,3).map(Number);}
+          function luminance(s){const c=rgb(s).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+          return ['#smartStartBtn','#programIntro','.stat-label','.mode-meta','#examStartBtn'].map(selector=>{
+            const el=document.querySelector(selector),style=getComputedStyle(el);let node=el,bg=style.backgroundColor;
+            while(node.parentElement&&(bg==='rgba(0, 0, 0, 0)'||bg==='transparent')){node=node.parentElement;bg=getComputedStyle(node).backgroundColor;}
+            const a=luminance(style.color),b=luminance(bg);return {selector,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+          });
+        });
+        for(const width of [320,390,768,1280]){
+          await page.setViewportSize({width,height:800});await noOverflow();
+          for(const row of await contrast())assert.ok(row.ratio>=4.5,row.selector+' '+row.ratio);
+        }
+        await page.setViewportSize({width:390,height:844});
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Aller au contenu');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'mainContent');
+        await page.locator('[data-section="learning"]').click();
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'learningHeading');
+        assert.equal(await page.locator('[data-section="learning"]').getAttribute('aria-current'),'page');
+        await page.locator('[data-section="data"]').click();
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'dataHeading');
+        await page.locator('[data-section="library"]').click();
+        assert.equal(await page.locator('.library-item').count(),126);await noOverflow();
+        await page.locator('[data-filter="definition"]').click();
+        assert.equal(await page.locator('[data-filter="definition"]').getAttribute('aria-pressed'),'true');
+        assert.equal(await page.locator('.library-item').count(),25);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('.library-item').count(),151);await noOverflow();
+        await page.locator('#themeBtn').click();
+        assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+        assert.equal(await page.locator('#themeBtn').getAttribute('aria-label'),'Activer le thème clair');
+        await page.locator('[data-section="home"]').click();
+        for(const row of await contrast())assert.ok(row.ratio>=4.5,row.selector+' dark '+row.ratio);
+        assert.ok((await page.locator('#dailyStartBtn').boundingBox()).height>=44);
+        await page.locator('#smartStartBtn').click();
+        assert.equal(await page.locator('#mainNav').isVisible(),false);
+        assert.equal(await page.locator('#quizProgress').getAttribute('aria-valuenow'),'0');
+        await noOverflow();
+        await page.keyboard.press('1');
+        await page.locator('#nextBtn').waitFor({state:'visible'});
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 2 sur 15');
+        assert.ok(Number(await page.locator('#quizProgress').getAttribute('aria-valuenow'))>0);
+        page.once('dialog',d=>d.accept());await page.locator('#quitQuizBtn').click();
+        assert.equal(await page.locator('#mainNav').isVisible(),true);await noOverflow();
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
