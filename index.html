@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
   <title>English IT Trainer</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bmUMQ/j0dnffJ4Eg9tjkMe2CexWYkWr59Ec+5EOYa/A='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j5wymyTpBcCUddZn6ws08NnK2B4SCblPEhQHEdOf5UE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -1393,6 +1393,9 @@ function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
 function displayProgramName(program){
   return (program.level==="A4"?"MAALSI 1":program.level==="A5"?"MAALSI 2":program.title)+" — "+program.year;
 }
+function displaySessionTitle(title){
+  return String(title??"").replace(/\b(?:MAALSI )?A4\b/g,"MAALSI 1").replace(/\b(?:MAALSI )?A5\b/g,"MAALSI 2");
+}
 function reportHex(value){
   const special={"€":128,"’":146,"‘":145,"“":147,"”":148,"–":150,"—":151,"…":133,"œ":156,"Œ":140,"Ÿ":159};
   return Array.from(String(value??"").normalize("NFC"),c=>{
@@ -1454,7 +1457,7 @@ function createProgressPdf(programs,readState,now=new Date()){
     if(!history.length)paragraph("Aucune session terminée enregistrée.");
     for(const session of [...history].reverse()){
       ensure(45);paragraph(new Date(session.finishedAt).toLocaleString("fr-FR")+"  |  "+session.score+"/"+session.total+" ("+Math.round(session.score/session.total*100)+" %)",{bold:true});
-      paragraph(session.title.replace(/\bA4\b/g,"MAALSI 1").replace(/\bA5\b/g,"MAALSI 2"),{indent:8,max:65});
+      paragraph(displaySessionTitle(session.title),{indent:8,max:65});
     }
     section("Suivi des notions travaillées");
     const worked=p.data.filter(i=>stats[i.id]?.attempts||cards[i.id]);
@@ -1573,7 +1576,7 @@ function mountApp(entries) {
     }
 
     function openQuiz() {
-      $("quizModeTitle").textContent = quiz.title;
+      $("quizModeTitle").textContent = displaySessionTitle(quiz.title);
       $("quitQuizBtn").textContent = quiz.exam ? "Mettre en pause" : "Quitter";
       showView("quizView");
       if (quiz.answers.length === quiz.questions.length) finishQuiz();
@@ -1936,7 +1939,7 @@ function mountApp(entries) {
       for(const row of [...history].reverse()){
         const detail=document.createElement("details");detail.className="history-item";
         const title=document.createElement("summary");
-        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+row.title+" · "+row.score+"/"+row.total;
+        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+displaySessionTitle(row.title)+" · "+row.score+"/"+row.total;
         detail.append(title);
         for(const answer of row.rows){
           const item=DATA.find(x=>x.id===answer.id);

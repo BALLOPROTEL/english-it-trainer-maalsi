@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {createProgressPdf,displayProgramName} from '../src/services/progress-report.js';
+import {createProgressPdf,displayProgramName,displaySessionTitle} from '../src/services/progress-report.js';
 const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const programs=['maalsi-a4-2026','maalsi-a5-2027'].map(id=>({...read('src/data/programs/'+id+'.json'),data:read('src/data/catalogue/'+id+'.json')}));
 test('PDF export: both programs, valid xref and streams, no data mutation',()=>{
@@ -10,6 +10,8 @@ test('PDF export: both programs, valid xref and streams, no data mutation',()=>{
   const bytes=createProgressPdf(programs,id=>id===programs[0].id?state:{stats:{}},new Date('2026-12-16T12:00:00Z'));
   const pdf=Buffer.from(bytes).toString('ascii');
   assert.equal(displayProgramName(programs[0]),'MAALSI 1 — 2026');assert.equal(displayProgramName(programs[1]),'MAALSI 2 — 2027');
+  assert.equal(displaySessionTitle('Examen blanc MAALSI A5 — 2027'),'Examen blanc MAALSI 2 — 2027');
+  assert.equal(displaySessionTitle('Simulation A4'),'Simulation MAALSI 1');
   assert.ok(pdf.startsWith('%PDF-1.4'));assert.ok(pdf.endsWith('%%EOF\n'));
   const xref=Number(pdf.match(/startxref\n(\d+)/)[1]);assert.equal(pdf.slice(xref,xref+4),'xref');
   const offsets=[...pdf.matchAll(/^(\d{10}) 00000 n $/gm)].map(m=>Number(m[1]));

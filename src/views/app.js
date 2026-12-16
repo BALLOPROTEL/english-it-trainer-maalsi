@@ -3,7 +3,7 @@ import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-
 import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText, stopSpeech, speechAvailable } from "../services/speech.js";
 import { setupPwa } from "../services/pwa.js";
-import { createProgressPdf, displayProgramName } from "../services/progress-report.js";
+import { createProgressPdf, displayProgramName, displaySessionTitle } from "../services/progress-report.js";
 import { assessLanguage, makeLanguageAnswer } from "../core/language-engine.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
@@ -98,7 +98,7 @@ export function mountApp(entries) {
     }
 
     function openQuiz() {
-      $("quizModeTitle").textContent = quiz.title;
+      $("quizModeTitle").textContent = displaySessionTitle(quiz.title);
       $("quitQuizBtn").textContent = quiz.exam ? "Mettre en pause" : "Quitter";
       showView("quizView");
       if (quiz.answers.length === quiz.questions.length) finishQuiz();
@@ -461,7 +461,7 @@ export function mountApp(entries) {
       for(const row of [...history].reverse()){
         const detail=document.createElement("details");detail.className="history-item";
         const title=document.createElement("summary");
-        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+row.title+" · "+row.score+"/"+row.total;
+        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+displaySessionTitle(row.title)+" · "+row.score+"/"+row.total;
         detail.append(title);
         for(const answer of row.rows){
           const item=DATA.find(x=>x.id===answer.id);

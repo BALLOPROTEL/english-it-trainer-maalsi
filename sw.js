@@ -1,5 +1,5 @@
 /* Generated from this template; cache contains public static files only. */
-const REVISION = "7022fc67de54bef05aa73b54";
+const REVISION = "07d6995235646bf5a02a768a";
 const FILES = ["icons/icon-192.png","icons/icon-512.png","index.html","manifest.webmanifest"];
 const scope = self.registration.scope;
 const prefix = "english-it-static:" + scope + ":";

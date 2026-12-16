@@ -2,6 +2,9 @@
 export function displayProgramName(program){
   return (program.level==="A4"?"MAALSI 1":program.level==="A5"?"MAALSI 2":program.title)+" — "+program.year;
 }
+export function displaySessionTitle(title){
+  return String(title??"").replace(/\b(?:MAALSI )?A4\b/g,"MAALSI 1").replace(/\b(?:MAALSI )?A5\b/g,"MAALSI 2");
+}
 function reportHex(value){
   const special={"€":128,"’":146,"‘":145,"“":147,"”":148,"–":150,"—":151,"…":133,"œ":156,"Œ":140,"Ÿ":159};
   return Array.from(String(value??"").normalize("NFC"),c=>{
@@ -63,7 +66,7 @@ export function createProgressPdf(programs,readState,now=new Date()){
     if(!history.length)paragraph("Aucune session terminée enregistrée.");
     for(const session of [...history].reverse()){
       ensure(45);paragraph(new Date(session.finishedAt).toLocaleString("fr-FR")+"  |  "+session.score+"/"+session.total+" ("+Math.round(session.score/session.total*100)+" %)",{bold:true});
-      paragraph(session.title.replace(/\bA4\b/g,"MAALSI 1").replace(/\bA5\b/g,"MAALSI 2"),{indent:8,max:65});
+      paragraph(displaySessionTitle(session.title),{indent:8,max:65});
     }
     section("Suivi des notions travaillées");
     const worked=p.data.filter(i=>stats[i.id]?.attempts||cards[i.id]);
