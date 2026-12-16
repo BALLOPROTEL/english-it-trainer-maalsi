@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-01
+## Unreleased — V2.0 / LOT-02
+- Catalogue A5 complet (151 notions), 50 définitions bilingues, références de pages et 25 nouveautés.
+- Contrôle SHA-256 de l'extraction PDF, parité avec le catalogue A4, paramètres d'examen provisoires.
+- Aucun changement de l'interface, de la livraison autonome ni de la progression A4.
+
+## LOT-01
 - Catalogue A4 JSON extrait à l'identique, moteurs et services modulaires, CSS et interface séparés.
 - Vite, artefact autonome généré et tests de parité/Chromium ; aucune modification de clé de stockage.
 

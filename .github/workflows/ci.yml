@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, 'refactor/lot-01-modular-a4']
+    branches: [main, 'feat/lot-02-a5-catalogue']
 permissions:
   contents: read
 jobs:
