@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-04
+## Unreleased — V2.0 / LOT-06
+- IndexedDB versionné, migration sans réécriture initiale, journal local compatible A4/A5.
+- Historique des sessions terminées, export JSON, import validé et point de récupération.
+- Détection des modifications concurrentes et repli explicite en cas d'indisponibilité.
+
+## LOT-04
 - Examens stratifiés A4/A5, mode exhaustif, masquage de termes et distracteurs contrôlés.
 - Reprise des examens par programme, correction de toutes les réponses et barèmes exacts.
 - Catalogue et clés de progression préservés.

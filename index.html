@@ -337,6 +337,16 @@
     .corrections-details summary { font-weight:800; cursor:pointer; }
     .corrections-details .mistake-list { margin-top:12px; }
     .correction-selected { margin:6px 0; color:var(--text); overflow-wrap:anywhere; }
+
+    /* LOT-06 : données et historique */
+    .storage-panel { margin-top:24px; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+    .storage-panel h2 { margin:0 0 8px; font-size:1.15rem; }
+    .storage-panel p { color:var(--muted); line-height:1.5; }
+    .storage-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .history-details { margin-top:16px; }
+    .history-details summary { cursor:pointer; font-weight:700; }
+    .history-item { padding:12px 0; border-bottom:1px solid var(--line); }
+    .history-item p { overflow-wrap:anywhere; }
   </style>
 </head>
 <body>
@@ -448,6 +458,20 @@
         </div>
       </div>
 
+      <section class="storage-panel" aria-label="Sauvegarde et historique">
+        <h2>Mes données</h2>
+        <p id="storageStatus" role="status">Initialisation du stockage…</p>
+        <div class="storage-actions">
+          <button class="secondary-btn" id="exportBackupBtn">Exporter A4 et A5</button>
+          <button class="secondary-btn" id="importBackupBtn">Restaurer une sauvegarde</button>
+          <button class="ghost-btn" id="previousBackupBtn" disabled>Exporter l’état avant restauration</button>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden>
+        </div>
+        <details class="history-details">
+          <summary>Historique · <span id="historyCount">0 session(s)</span></summary>
+          <div id="historyList"></div>
+        </details>
+      </section>
       <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
     </section>
 
@@ -653,7 +677,7 @@ function newExam(program,title) {
 function snapshotExam(program,quiz) {
   return {version:1,programId:program.id,format:program.exam.total,title:quiz.title,
     questions:quiz.questions.map(q=>({id:q.item.id,options:[...q.options]})),
-    selected:quiz.answers.map(a=>a.selected)};
+    selected:quiz.answers.map(a=>a.selected),...(quiz.sessionId?{sessionId:quiz.sessionId}:{})};
 }
 function restoreExam(program,snapshot) {
   if (!snapshot || snapshot.version!==1 || snapshot.programId!==program.id || snapshot.format!==program.exam.total ||
@@ -677,7 +701,7 @@ function restoreExam(program,snapshot) {
     answers.push({item:q.item,selected,correct:selected===answerFor(q.item)});
   }
   return {title:typeof snapshot.title==="string"?snapshot.title:"Examen blanc",exam:true,immediate:false,questions,
-    index:Math.min(answers.length,questions.length-1),answers,locked:false};
+    index:Math.min(answers.length,questions.length-1),answers,locked:false,...(typeof snapshot.sessionId==="string"?{sessionId:snapshot.sessionId}:{})};
 }
 function summarizeQuiz(program,quiz) {
   const total=quiz.questions.length;
@@ -713,6 +737,203 @@ function saveSelectedProgram(programId, storage) {
   try { (storage ?? globalThis.localStorage).setItem(PROGRAM_PREF_KEY, programId); } catch {}
 }
 
+const PROGRESS_DB = "maalsi-english-progress";
+const BACKUP_SCHEMA = "maalsi-english-backup";
+function cloneProgress(value) { return JSON.parse(JSON.stringify(value)); }
+function plainProgress(value) { return value!==null && typeof value==="object" && !Array.isArray(value); }
+function safeProgress(value,depth=0) {
+  if(depth>40) throw Error("Structure trop profonde");
+  if(value===null || typeof value==="string" || typeof value==="boolean" || (typeof value==="number"&&Number.isFinite(value))) return;
+  if(Array.isArray(value)) { for(const x of value) safeProgress(x,depth+1); return; }
+  if(!plainProgress(value)) throw Error("Valeur non valide");
+  for(const [key,x] of Object.entries(value)){
+    if(["__proto__","constructor","prototype"].includes(key)) throw Error("Clé interdite");
+    safeProgress(x,depth+1);
+  }
+}
+function intProgress(x,min=0,max=Number.MAX_SAFE_INTEGER) { return Number.isSafeInteger(x)&&x>=min&&x<=max; }
+function validateProgress(program,state) {
+  safeProgress(state);
+  if(!plainProgress(state)||!plainProgress(state.stats)||!["light","dark"].includes(state.theme)||
+    (state.bestExam!==null&&!intProgress(state.bestExam,0,program.exam.total))) throw Error("Progression invalide : "+program.id);
+  const items=new Map(program.data.map(x=>[x.id,x]));
+  for(const [id,s] of Object.entries(state.stats)) {
+    if(!items.has(id)||!plainProgress(s)||!intProgress(s.attempts)||!intProgress(s.correct,0,s.attempts)||
+      typeof s.lastWrong!=="boolean"||(s.streak!==undefined&&!intProgress(s.streak,0,s.correct))) throw Error("Statistique invalide : "+id);
+  }
+  if(state.activeExam!==undefined && !restoreExam(program,state.activeExam)) throw Error("Examen actif incompatible");
+  if(state.history!==undefined) {
+    if(!Array.isArray(state.history)) throw Error("Historique invalide");
+    const seen=new Set();
+    for(const session of state.history) {
+      if(!plainProgress(session)||typeof session.id!=="string"||!session.id||seen.has(session.id)||
+        typeof session.title!=="string"||!Number.isFinite(Date.parse(session.finishedAt))||
+        typeof session.exam!=="boolean"||!Array.isArray(session.rows)||!intProgress(session.total,1,program.data.length)||
+        session.rows.length!==session.total||!intProgress(session.score,0,session.total)) throw Error("Session invalide");
+      seen.add(session.id);
+      const ids=new Set();let score=0;
+      for(const row of session.rows) {
+        const item=items.get(row?.id);
+        if(!item||ids.has(row.id)||(row.selected!==null&&!program.data.some(x=>x.type===item.type&&x.answer===row.selected))) throw Error("Réponse historique invalide");
+        ids.add(row.id);if(row.selected===item.answer)score++;
+      }
+      if(score!==session.score||session.exam&&session.total!==program.exam.total) throw Error("Score historique invalide");
+    }
+  }
+  return cloneProgress(state);
+}
+function makeProgressBackup(programs,readState,selectedProgram,now=new Date().toISOString()) {
+  return {schema:BACKUP_SCHEMA,version:1,exportedAt:now,selectedProgram,programs:Object.fromEntries(programs.map(p=>[p.id,cloneProgress(readState(p.id))]))};
+}
+function validateProgressBackup(programs,value) {
+  safeProgress(value);
+  if(!plainProgress(value)||value.schema!==BACKUP_SCHEMA||value.version!==1||
+    !Number.isFinite(Date.parse(value.exportedAt))||!plainProgress(value.programs)||
+    !programs.some(p=>p.id===value.selectedProgram)||
+    Object.keys(value.programs).length!==programs.length) throw Error("Format de sauvegarde incompatible");
+  const states={};
+  for(const p of programs) states[p.id]=validateProgress(p,value.programs[p.id]);
+  return {...cloneProgress(value),programs:states};
+}
+function makeSessionRecord(quiz,result,now=new Date().toISOString()) {
+  return {id:quiz.sessionId,title:quiz.title,exam:quiz.exam,finishedAt:now,total:result.total,score:result.score,
+    rows:result.rows.map(row=>({id:row.item.id,selected:row.selected}))};
+}
+function newSessionId() {
+  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+}
+function requestProgress(req) {
+  return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error("IndexedDB : requête échouée"));});
+}
+function openProgressDB(factory) {
+  return new Promise((resolve,reject)=>{
+    if(!factory){reject(Error("IndexedDB indisponible"));return;}
+    const req=factory.open(PROGRESS_DB,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("records"))req.result.createObjectStore("records",{keyPath:"key"});};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||Error("IndexedDB indisponible"));
+    req.onblocked=()=>reject(Error("IndexedDB bloqué par un autre onglet"));
+  });
+}
+function transactionProgress(db,mode,work) {
+  return new Promise((resolve,reject)=>{
+    let tx;try{tx=db.transaction("records",mode);}catch(e){reject(e);return;}
+    let result,failed=false;
+    tx.oncomplete=()=>{if(!failed)resolve(result);};
+    tx.onabort=tx.onerror=()=>{failed=true;reject(tx.error||Error("Transaction interrompue"));};
+    Promise.resolve().then(()=>work(tx.objectStore("records"))).then(value=>{result=value;},e=>{failed=true;try{tx.abort();}catch{}reject(e);});
+  });
+}
+function createProgressRepository(programs,options={}) {
+  const local=options.storage ?? (()=>{try{return globalThis.localStorage;}catch{return null;}})();
+  const factory=options.indexedDB === undefined ? globalThis.indexedDB : options.indexedDB;
+  const onStatus=options.onStatus || (()=>{});
+  const cache=new Map(), expected=new Map(), blocked=new Set();
+  let db=null,queue=Promise.resolve(), status="initializing", checkpoint=null;
+  function notify(next,message) { status=next;onStatus(next,message); }
+  function raw(id){return local?.getItem(storageKeyFor(id))??null;}
+  function parseLegacy(p,value){
+    if(value===null)return defaultState();
+    return validateProgress(p,{...defaultState(),...JSON.parse(value)});
+  }
+  function writeMirror(id,value){
+    if(!local)throw Error("localStorage indisponible");
+    if(value===null)local.removeItem(storageKeyFor(id));else local.setItem(storageKeyFor(id),value);
+    expected.set(id,value);
+  }
+  function record(id,state,mirror,previousRaw=undefined){
+    const row={key:"program:"+id,version:1,state:cloneProgress(state),mirror};
+    if(previousRaw!==undefined)row.previousRaw=previousRaw;
+    return row;
+  }
+  async function initialize(){
+    const legacy=new Map();
+    for(const p of programs){
+      try{
+        const value=raw(p.id);expected.set(p.id,value);
+        legacy.set(p.id,parseLegacy(p,value));
+      }catch{blocked.add(p.id);legacy.set(p.id,defaultState());}
+      cache.set(p.id,legacy.get(p.id));
+    }
+    try{
+      db=await openProgressDB(factory);
+      const rows=await transactionProgress(db,"readwrite",async store=>{
+        const existing=await Promise.all(programs.map(p=>requestProgress(store.get("program:"+p.id))));
+        checkpoint=(await requestProgress(store.get("checkpoint:import")))?.backup??null;
+        const chosen=[];
+        for(let i=0;i<programs.length;i++){
+          const p=programs[i],old=existing[i],value=expected.get(p.id)??null;
+          if(blocked.has(p.id)){
+            if(old){chosen.push([p.id,validateProgress(p,old.state),old]);}
+            else chosen.push([p.id,legacy.get(p.id),null]);
+            continue;
+          }
+          if(old&&(value===old.mirror||value===null||("previousRaw" in old&&value===old.previousRaw))){
+            const state=validateProgress(p,old.state);
+            chosen.push([p.id,state,old]);continue;
+          }
+          if(old)store.put({key:"recovery:"+p.id+":"+newSessionId(),record:old});
+          const state=legacy.get(p.id),fresh=record(p.id,state,value);
+          store.put(fresh);chosen.push([p.id,state,fresh]);
+        }
+        return chosen;
+      });
+      for(const [id,state,row] of rows){
+        cache.set(id,state);
+        if(row && !blocked.has(id)&&expected.get(id)!==row.mirror){
+          try{writeMirror(id,row.mirror);}catch{blocked.add(id);}
+        }
+      }
+      notify(blocked.size?"conflict":"indexeddb",blocked.size?"Données historiques illisibles ou miroir indisponible : sauvegarde protégée.":"IndexedDB actif · journal historique conservé");
+    }catch{
+      db?.close();db=null;
+      notify(blocked.size?"conflict":"fallback",blocked.size?"Données historiques illisibles : aucune écriture destructive.":"IndexedDB indisponible · journal local utilisé");
+    }
+  }
+  function read(id){return cloneProgress(cache.get(id)??defaultState());}
+  function save(id,state){
+    if(blocked.has(id)){notify("conflict","Écriture bloquée : conserve ou restaure une sauvegarde.");return false;}
+    const next=cloneProgress(state),serialized=JSON.stringify(next);
+    try{
+      if(raw(id)!==expected.get(id)){blocked.add(id);notify("conflict","Un autre onglet a modifié les données. Recharge cette page avant de continuer.");return false;}
+      writeMirror(id,serialized);
+    }catch{notify("error","Écriture du journal impossible : progression non sauvegardée.");return false;}
+    cache.set(id,next);
+    if(db){
+      queue=queue.then(async()=>{
+        if(raw(id)!==serialized)return; // une version plus récente du journal existe
+        await transactionProgress(db,"readwrite",store=>{store.put(record(id,next,serialized));});
+      }).catch(()=>notify("fallback","IndexedDB non synchronisé · journal local conservé"));
+    }
+    return true;
+  }
+  async function flush(){await queue;}
+  function backup(selected){return makeProgressBackup(programs,read,selected);}
+  async function restore(value,selected){
+    const validated=validateProgressBackup(programs,value);
+    if(!db)throw Error("Restauration transactionnelle indisponible sans IndexedDB");
+    await flush();
+    for(const p of programs) if(raw(p.id)!==expected.get(p.id))throw Error("Données modifiées dans un autre onglet : recharge la page");
+    const before=backup(selected);
+    await transactionProgress(db,"readwrite",store=>{
+      store.put({key:"checkpoint:import",backup:before});
+      for(const p of programs)store.put(record(p.id,validated.programs[p.id],JSON.stringify(validated.programs[p.id]),expected.get(p.id)??null));
+    });
+    checkpoint=before;
+    let repaired=true;
+    for(const p of programs){
+      const state=validated.programs[p.id];cache.set(p.id,state);
+      try{
+        if(raw(p.id)!==expected.get(p.id))throw Error("Conflit");
+        writeMirror(p.id,JSON.stringify(state));blocked.delete(p.id);
+      }catch{blocked.add(p.id);repaired=false;}
+    }
+    notify(repaired?"indexeddb":"conflict",repaired?"Sauvegarde restaurée · état précédent conservé":"IndexedDB restauré, journal incomplet : recharge la page avant toute modification");
+    return {selectedProgram:validated.selectedProgram,mirrorSynced:repaired};
+  }
+  function previousBackup(){return checkpoint?cloneProgress(checkpoint):null;}
+  return {initialize,read,save,flush,backup,restore,previousBackup,getStatus:()=>status,close:()=>db?.close()};
+}
+
 function speakText(text, toast) {
   if (!("speechSynthesis" in window)) {
     toast("La prononciation n’est pas disponible dans ce navigateur.");
@@ -733,7 +954,13 @@ function mountApp(entries) {
     const TYPE_LABELS = { word: "Mot métier", expression: "Expression métier", definition: "Définition expert" };
     const $ = (id) => document.getElementById(id);
     const views = ["homeView", "quizView", "resultView", "libraryView"];
-    let appState = loadState(undefined, storageKeyFor(program.id));
+    let appState = defaultState();
+    let restoring = false;
+    const repository = createProgressRepository(programs,{onStatus:(status,message)=>{
+      $("storageStatus").textContent=message;
+      $("storageStatus").dataset.status=status;
+    }});
+    document.querySelector("main").inert=true;
     let quiz = null;
     let libraryFilter = "all";
     let toastTimer = null;
@@ -745,7 +972,7 @@ function mountApp(entries) {
     }
 
     function persistProgress() {
-      const ok=saveState(appState, undefined, storageKeyFor(program.id));
+      const ok=repository.save(program.id,appState);
       if(!ok) toast("Stockage indisponible : la progression ne peut pas être sauvegardée sur cet appareil.");
       return ok;
     }
@@ -756,6 +983,7 @@ function mountApp(entries) {
         return;
       }
       quiz = {
+        sessionId:newSessionId(),
         title: options.title || "Entraînement",
         exam: !!options.exam,
         immediate: options.immediate !== false,
@@ -783,6 +1011,7 @@ function mountApp(entries) {
     function startExam() {
       if (appState.activeExam && !confirm("Un examen est déjà sauvegardé. Le remplacer par un nouvel examen ? Les réponses déjà comptabilisées restent dans tes statistiques.")) return;
       quiz = newExam(program, "Examen blanc · "+program.exam.total+" questions"+(program.exam.status === "provisional" ? " · provisoire" : ""));
+      quiz.sessionId=newSessionId();
       appState.activeExam = snapshotExam(program,quiz);
       persistProgress();
       openQuiz();
@@ -792,6 +1021,7 @@ function mountApp(entries) {
       const resumed = restoreExam(program,appState.activeExam);
       if(!resumed) { toast("La session sauvegardée est incompatible. Tu peux lancer un nouvel examen."); return; }
       quiz=resumed;
+      quiz.sessionId=quiz.sessionId || newSessionId();
       openQuiz();
     }
 
@@ -902,8 +1132,10 @@ function mountApp(entries) {
       if (quiz.exam) {
         if (appState.bestExam == null || score > appState.bestExam) appState.bestExam = score;
         delete appState.activeExam;
-        persistProgress();
       }
+      const history=appState.history || (appState.history=[]);
+      if(!history.some(session=>session.id===quiz.sessionId))history.push(makeSessionRecord(quiz,result));
+      persistProgress();
 
       $("resultScore").textContent = `${score}/${total}`;
       $("resultPercent").textContent = `${percent} %`;
@@ -985,9 +1217,60 @@ function mountApp(entries) {
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
+      renderHistory();
       const saved=restoreExam(program,appState.activeExam);
       $("resumeExamBtn").classList.toggle("hidden",!saved);
       if(saved) $("resumeExamBtn").textContent="Reprendre l’examen ("+saved.answers.length+"/"+saved.questions.length+" réponses)";
+    }
+
+    function renderHistory() {
+      const history=appState.history || [];
+      $("historyCount").textContent=history.length+" session(s) terminée(s)";
+      const list=$("historyList");
+      list.replaceChildren();
+      if(!history.length){const p=document.createElement("p");p.textContent="Aucune session enregistrée depuis cette mise à jour. Les anciens scores sont conservés.";list.append(p);return;}
+      for(const row of [...history].reverse()){
+        const detail=document.createElement("details");detail.className="history-item";
+        const title=document.createElement("summary");
+        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+row.title+" · "+row.score+"/"+row.total;
+        detail.append(title);
+        for(const answer of row.rows){
+          const item=DATA.find(x=>x.id===answer.id);
+          if(!item)continue;
+          const p=document.createElement("p");
+          p.textContent=(answer.selected===item.answer?"Correct":"À revoir")+" · "+promptFor(item)+" — Ta réponse : "+(answer.selected??"Je ne sais pas")+" — Attendu : "+item.answer;
+          detail.append(p);
+        }
+        list.append(detail);
+      }
+    }
+
+    function downloadBackup(value,name) {
+      const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"});
+      const href=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=href;link.download=name;document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(href),1000);
+    }
+
+    async function importBackup(file) {
+      if(!file || restoring)return;
+      restoring=true;
+      try{
+        if(file.size>20*1024*1024)throw Error("Fichier trop volumineux (20 Mio maximum)");
+        const value=validateProgressBackup(programs,JSON.parse(await file.text()));
+        if(!confirm("Restaurer les deux programmes depuis ce fichier ? Les données actuelles seront conservées dans le point de récupération précédent."))return;
+        document.querySelector("main").inert=true;
+        const result=await repository.restore(value,program.id);
+        program=programs.find(p=>p.id===result.selectedProgram);
+        DATA=program.data;appState=repository.read(program.id);
+        saveSelectedProgram(program.id);quiz=null;libraryFilter="all";
+        $("categorySelect").value="all";$("librarySearch").value="";
+        document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.filter==="all"));
+        renderProgram();showView("homeView");
+        $("previousBackupBtn").disabled=!repository.previousBackup();
+        toast(result.mirrorSynced?"Sauvegarde restaurée.":"Restauration IndexedDB effectuée : recharge la page pour réparer le journal.");
+      }catch(error){toast("Import refusé : "+error.message);}
+      finally{restoring=false;document.querySelector("main").inert=false;$("backupFile").value="";}
     }
 
     function renderCountdown() {
@@ -1051,7 +1334,7 @@ function mountApp(entries) {
     }
 
     function resetProgress() {
-      if (!confirm(`Effacer la progression et le meilleur score de ${program.title} uniquement ?`)) return;
+      if (!confirm(`Effacer la progression, les examens et l’historique de ${program.title} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
       persistProgress();
@@ -1093,7 +1376,7 @@ function mountApp(entries) {
       quiz = null;
       program = next;
       DATA = program.data;
-      appState = loadState(undefined, storageKeyFor(program.id));
+      appState = repository.read(program.id);
       saveSelectedProgram(program.id);
       libraryFilter = "all";
       $("librarySearch").value = "";
@@ -1144,6 +1427,15 @@ function mountApp(entries) {
     $("restartBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resultHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resetBtn").addEventListener("click", resetProgress);
+    $("exportBackupBtn").addEventListener("click",()=>downloadBackup(repository.backup(program.id),"english-it-trainer-sauvegarde.json"));
+    $("previousBackupBtn").addEventListener("click",()=>{const backup=repository.previousBackup();if(backup)downloadBackup(backup,"english-it-trainer-avant-restauration.json");});
+    $("importBackupBtn").addEventListener("click",()=>$("backupFile").click());
+    $("backupFile").addEventListener("change",event=>importBackup(event.target.files?.[0]));
+    window.addEventListener("storage",event=>{
+      if(event.key==="maalsi-english-qcm-v1"||event.key?.startsWith("maalsi-english-qcm-v1:")){
+        $("storageStatus").textContent="Modification dans un autre onglet : recharge la page avant de continuer.";
+      }
+    });
     $("themeBtn").addEventListener("click", () => {
       appState.theme = appState.theme === "dark" ? "light" : "dark";
       persistProgress();
@@ -1171,7 +1463,12 @@ function mountApp(entries) {
       }
     });
 
-    renderProgram();
+    repository.initialize().then(()=>{
+      appState=repository.read(program.id);
+      renderProgram();
+      $("previousBackupBtn").disabled=!repository.previousBackup();
+      $("importBackupBtn").disabled=repository.getStatus()==="fallback";
+    }).catch(()=>toast("Initialisation du stockage impossible. Recharge la page.")).finally(()=>{document.querySelector("main").inert=false;});
 }
 
 mountApp([{"id":"maalsi-a4-2026","year":2026,"level":"A4","title":"MAALSI A4 — 2026","catalogue":"../catalogue/maalsi-a4-2026.json","counts":{"word":50,"expression":51,"definition":25,"total":126},"exam":{"status":"legacy","date":"2026-07-17","dateLabel":"17 juillet 2026","dateNote":"Vendredi matin","sampling":"stratified","total":125,"grades":{"A":100,"B":75,"C":50,"D":0},"quotas":{"word":50,"expression":50,"definition":25}},"newDefinitionIds":[],"data":[{"id":"w01","type":"word","fr":"Logiciel","answer":"Software","page":1},{"id":"w02","type":"word","fr":"Cahier des charges","answer":"Specifications","page":1},{"id":"w03","type":"word","fr":"Navigateur","answer":"Browser","page":1},{"id":"w04","type":"word","fr":"Moteur de recherche","answer":"Search engine","page":1},{"id":"w05","type":"word","fr":"Programmation","answer":"Programming","page":1},{"id":"w06","type":"word","fr":"Nom de domaine","answer":"Domain name","page":1},{"id":"w07","type":"word","fr":"Compte","answer":"Account","page":2},{"id":"w08","type":"word","fr":"Créer un compte","answer":"To sign up","page":2},{"id":"w09","type":"word","fr":"Définir un mot de passe","answer":"To set a password","page":2},{"id":"w10","type":"word","fr":"Utilisateur","answer":"User","page":2},{"id":"w11","type":"word","fr":"Identifiant","answer":"Username","page":2},{"id":"w12","type":"word","fr":"Bibliothèque","answer":"Library","page":2},{"id":"w13","type":"word","fr":"Cadre de travail","answer":"Framework","page":2},{"id":"w14","type":"word","fr":"Environnement de développement","answer":"Integrated development environment - IDE","page":2},{"id":"w15","type":"word","fr":"Maintenance","answer":"Maintenance","page":2},{"id":"w16","type":"word","fr":"Sauvegarde","answer":"Backup","page":2},{"id":"w17","type":"word","fr":"Base de données","answer":"Database","page":2},{"id":"w18","type":"word","fr":"Flux de données","answer":"Data flow","page":2},{"id":"w19","type":"word","fr":"Stockage de données","answer":"Data storage","page":2},{"id":"w20","type":"word","fr":"Pare-feu","answer":"Firewall","page":2},{"id":"w21","type":"word","fr":"Logiciel espion","answer":"Spyware","page":2},{"id":"w22","type":"word","fr":"Bande passante","answer":"Bandwidth","page":2},{"id":"w23","type":"word","fr":"Interface de programmation","answer":"Application Programming Interface - API","page":2},{"id":"w24","type":"word","fr":"Balise","answer":"Markup","page":2},{"id":"w25","type":"word","fr":"Langage binaire","answer":"Binary language","page":2},{"id":"w26","type":"word","fr":"Système de gestion de contenu","answer":"Content management system - CMS","page":2},{"id":"w27","type":"word","fr":"Serveur","answer":"Server / Host","page":2},{"id":"w28","type":"word","fr":"Service d’hébergement","answer":"Hosting service","page":2},{"id":"w29","type":"word","fr":"Plan de site / Arborescence","answer":"Sitemap","page":2},{"id":"w30","type":"word","fr":"Site statique","answer":"Static site","page":2},{"id":"w31","type":"word","fr":"Site dynamique","answer":"Dynamic site","page":2},{"id":"w32","type":"word","fr":"Site animé","answer":"Animated site","page":2},{"id":"w33","type":"word","fr":"Refonte","answer":"Redesign","page":2},{"id":"w34","type":"word","fr":"Charte graphique","answer":"Graphic charter","page":2},{"id":"w35","type":"word","fr":"Bannière","answer":"Banner","page":2},{"id":"w36","type":"word","fr":"Référencement","answer":"Referencing","page":2},{"id":"w37","type":"word","fr":"Optimisation pour les moteurs de recherche","answer":"Search Engine Optimization - SEO","page":2},{"id":"w38","type":"word","fr":"Référencement payant","answer":"Search Engine Advertising - SEA","page":2},{"id":"w39","type":"word","fr":"Référencement abusif","answer":"Spamdexing","page":2},{"id":"w40","type":"word","fr":"Réseau Social","answer":"Social Network","page":2},{"id":"w41","type":"word","fr":"Protocole de transfert de fichier","answer":"File Transfer Protocol","page":2},{"id":"w42","type":"word","fr":"Transfert de fichier","answer":"File transfer","page":2},{"id":"w43","type":"word","fr":"Partage de fichier","answer":"File sharing","page":2},{"id":"w44","type":"word","fr":"Télécharger","answer":"To download/To upload","page":2},{"id":"w45","type":"word","fr":"Visite virtuelle","answer":"Virtual visit","page":2},{"id":"w46","type":"word","fr":"Objet interactif","answer":"Interactive object","page":2},{"id":"w47","type":"word","fr":"Interface utilisateur graphique","answer":"Graphic user interface","page":2},{"id":"w48","type":"word","fr":"Prototype d’interface utilisateur","answer":"Mock-up","page":3},{"id":"w49","type":"word","fr":"Expérience utilisateur","answer":"User experience","page":3},{"id":"w50","type":"word","fr":"Maquette fonctionnelle d’un site","answer":"Wireframe","page":3},{"id":"e01","type":"expression","fr":"Déclarer une variable en langage java","answer":"Declare a variable in java language","page":3},{"id":"e02","type":"expression","fr":"Utiliser des tableaux pour stocker plusieurs valeurs dans une seule variable","answer":"Use arrays to store multiple values in a single variable","page":3},{"id":"e03","type":"expression","fr":"Créer une chaîne en java","answer":"Create a string in java","page":3},{"id":"e04","type":"expression","fr":"Exécuter des boucles","answer":"Execute loops","page":3},{"id":"e05","type":"expression","fr":"Effectuer une opération d'entrée ou de sortie","answer":"Perform an input or output operation","page":3},{"id":"e06","type":"expression","fr":"Traiter une information représentée sous sa forme binaire","answer":"Process a binary information","page":3},{"id":"e07","type":"expression","fr":"Comprendre les principaux livrables, les jalons, ainsi que les rôles et les responsabilités de chaque personne impliquée dans une charte de projet","answer":"Understand the main deliverables, milestones, as well as the roles and responsibilities of each person involved in a project charter","page":3},{"id":"e08","type":"expression","fr":"Utiliser les opérateurs booléens pour réduire, étendre ou affiner les résultats de recherche","answer":"Use Boolean operators to narrow, expand, or refine search results","page":3},{"id":"e09","type":"expression","fr":"Créer une procédure stockée dans une base de données","answer":"Create a stored procedure in a database","page":3},{"id":"e10","type":"expression","fr":"Utiliser les algorithmes les plus efficaces possibles pour résoudre des problèmes","answer":"Use the most efficient algorithms possible to solve problems","page":3},{"id":"e11","type":"expression","fr":"Développer des solutions logicielles fiables et fonctionnelles","answer":"Develop reliable and functional software solutions","page":3},{"id":"e12","type":"expression","fr":"Se positionner comme expert technique","answer":"Position oneself as a technical expert","page":3},{"id":"e13","type":"expression","fr":"Gérer et optimiser la base de données","answer":"Manage and optimize the database","page":3},{"id":"e14","type":"expression","fr":"Réaliser une étude logicielle","answer":"Conduct a software study","page":3},{"id":"e15","type":"expression","fr":"Concevoir l’architecture des applications","answer":"Design application architecture","page":3},{"id":"e16","type":"expression","fr":"Assurer la gestion des données","answer":"Ensure data management","page":3},{"id":"e17","type":"expression","fr":"Sécuriser les applications","answer":"Secure applications","page":3},{"id":"e18","type":"expression","fr":"Implémenter des solutions logicielles","answer":"Implement software solutions","page":3},{"id":"e19","type":"expression","fr":"Créer des programmes","answer":"Build programs","page":3},{"id":"e20","type":"expression","fr":"Écrire et tester le code","answer":"Write and test code","page":3},{"id":"e21","type":"expression","fr":"Collaborer avec des développeurs","answer":"Collaborate with developers","page":3},{"id":"e22","type":"expression","fr":"Utiliser des outils de développement","answer":"Use development tools","page":4},{"id":"e23","type":"expression","fr":"Créer des applications ergonomiques","answer":"Create ergonomic applications","page":4},{"id":"e24","type":"expression","fr":"Ecouter, analyser et rédiger les besoins","answer":"Listen, analyze and write needs","page":4},{"id":"e25","type":"expression","fr":"Être garant de la pérennité et de l’évolution des solutions","answer":"To guarantee the sustainability and evolution of solutions","page":4},{"id":"e26","type":"expression","fr":"Respecter les délais, les coûts et la qualité","answer":"Meet deadlines, costs and quality","page":4},{"id":"e27","type":"expression","fr":"Satisfaire les attentes du client","answer":"Meet client expectations","page":4},{"id":"e28","type":"expression","fr":"Piloter une projet d’ingénierie logicielle","answer":"Lead a software engineering project","page":4},{"id":"e29","type":"expression","fr":"Construire un cahier des charges","answer":"Build specifications","page":4},{"id":"e30","type":"expression","fr":"Gérer les données de l’entreprise","answer":"Manage company data","page":4},{"id":"e31","type":"expression","fr":"Développer des applications mobiles","answer":"Develop mobile apps","page":4},{"id":"e32","type":"expression","fr":"Accompagner la stratégie de l’entreprise","answer":"Support the company’s strategy","page":4},{"id":"e33","type":"expression","fr":"Suivre les principes et bonnes pratiques de développement","answer":"Follow development principles and best practices","page":4},{"id":"e34","type":"expression","fr":"Analyser et identifier tous les problèmes potentiels","answer":"Analyze and identify any potential problems","page":4},{"id":"e35","type":"expression","fr":"Améliorer et maintenir le logiciel à long terme","answer":"Improve and maintain the software in the long term","page":4},{"id":"e36","type":"expression","fr":"Traduire le besoin du client en demandes fonctionnelles","answer":"Translate the client's need into functional demands","page":4},{"id":"e37","type":"expression","fr":"Analyser et décrire les tâches à réaliser par l’ordinateur","answer":"Analyze and describe the tasks to be performed by the computer","page":4},{"id":"e38","type":"expression","fr":"Déterminer et schématiser les fonctionnalités du logiciel","answer":"Determine and schematize the software functionalities","page":4},{"id":"e39","type":"expression","fr":"Déceler les défauts de programmation","answer":"Identify programming defects","page":4},{"id":"e40","type":"expression","fr":"Effectuer des traitements par lot","answer":"Perform batch processes","page":4},{"id":"e41","type":"expression","fr":"Contrôler les évolutions et les différentes versions du logiciel","answer":"Control developments and different versions of the software","page":4},{"id":"e42","type":"expression","fr":"Maintenir en condition opérationnelle le logiciel","answer":"Keep the software in operational condition","page":4},{"id":"e43","type":"expression","fr":"Mettre en production à l’issue des phases de qualification et d’intégration","answer":"Put into production at the end of the qualification and integration phases","page":4},{"id":"e44","type":"expression","fr":"Rédiger le code source qui constitue le corps du logiciel","answer":"Write the source code that forms the body of the software","page":4},{"id":"e45","type":"expression","fr":"Mettre en œuvre l’agilité au sein d’une équipe de développeurs","answer":"Implement agility as part of a team of developers","page":4},{"id":"e46","type":"expression","fr":"Diriger des projets collaboratifs","answer":"Lead collaborative projects","page":4},{"id":"e47","type":"expression","fr":"Vérifier que les fonctions offertes par le logiciel correspondent aux attentes du client","answer":"Make sure the features offered by the software are in line with the customer's expectations","page":4},{"id":"e48","type":"expression","fr":"Définir les étapes clés de cycle de vie du projet","answer":"Define key lifecycle milestones for the project","page":4},{"id":"e49","type":"expression","fr":"Intégrer les environnements de développement","answer":"Integrate development environments","page":4},{"id":"e50","type":"expression","fr":"Gérer les modifications apportées au code source","answer":"Manage changes to source code","page":5},{"id":"e51","type":"expression","fr":"Déployer le logiciel sur un serveur d’applications","answer":"Deploy the software to an application server","page":5},{"id":"d01","type":"definition","frTerm":"Dette technique","answer":"Technical debt","definition":"Technical debt is the failure to comply with the design of software, intentional or not, which entails additional costs in the future.","page":5},{"id":"d02","type":"definition","frTerm":"Progiciel de Gestion Intégré – PGI","answer":"Enterprise Resource Planning - ERP","definition":"The ERP is an information system that is used to manage and follow all of a company's information and operational services on a daily basis.","page":5},{"id":"d03","type":"definition","frTerm":"Facteur clé de succès","answer":"Key success factor","definition":"A key success factor is an essential consideration in addressing a market. Each company faces several key success factor that need to be mastered at the risk of not being competitive.","page":5},{"id":"d04","type":"definition","frTerm":"Test unitaire","answer":"Unit testing","definition":"Unit testing or component testing is a procedure to verify the proper functioning of a specific part of a software or portion of a program.","page":5},{"id":"d05","type":"definition","frTerm":"Gestion des erreurs","answer":"Error management","definition":"Error management brings together the various ways to protect the user from errors and allow them to correct them. The goal is to minimize interruptions due to errors.","page":5},{"id":"d06","type":"definition","frTerm":"Gestion des versions","answer":"Version / Versioning management","definition":"Version management involves managing all versions of one or more files.","page":5},{"id":"d07","type":"definition","frTerm":"Pipeline logiciel","answer":"Software pipelining","definition":"Software pipelining is a technique used by compilers to optimize loop execution.","page":6},{"id":"d08","type":"definition","frTerm":"Maintenabilité","answer":"Maintainability","definition":"Maintainability is, in the IT field, the ability for components or applications to be maintained, consistently and at a lower cost, in working order.","page":6},{"id":"d09","type":"definition","frTerm":"Patron de conception","answer":"Design pattern","definition":"A design pattern is a characteristic module arrangement, recognized as good practice in response to a software design problem. It describes a standard solution that can be used in the design of different software.","page":6},{"id":"d10","type":"definition","frTerm":"Politique de test","answer":"Testing policy","definition":"A high-level document outlining the organization's key principles, approaches and objectives regarding testing activity. The test policy is therefore a document that describes why testing is done.","page":6},{"id":"d11","type":"definition","frTerm":"Requête base de données","answer":"Database query","definition":"A query is a questioning of a database. It may have a number of criteria for specifying the application. There are several query languages, which are specific to the structure of the databases.","page":6},{"id":"d12","type":"definition","frTerm":"Visualisation de données","answer":"Data visualization","definition":"Data visualization is a set of graphical representation methods, in two or three dimensions, using color and frames or not. Computer resources allow complex sets of data to be represented in a simpler, educational and pedagogical way.","page":6},{"id":"d13","type":"definition","frTerm":"Microservices","answer":"Microservices","definition":"Microservices are a software development technique, a variant of the architectural style of service-oriented architecture, which structures an application as a set of poorly coupled services.","page":6},{"id":"d14","type":"definition","frTerm":"« Plateforme à la demande »","answer":"Platform as a service (Paas)","definition":"A cloud service category that offers a processing platform and a software layer as a service.","page":7},{"id":"d15","type":"definition","frTerm":"Critères de choix","answer":"Selection criteria","definition":"Defining selection criteria allows you to select the most relevant criteria based on a goal to be achieved.","page":7},{"id":"d16","type":"definition","frTerm":"Architecture logicielle","answer":"Software architecture","definition":"A software architecture is designed with the needs of the future user of the application based on the study and the results of creating an element or functionality of the software that will suit the needs in question.","page":7},{"id":"d17","type":"definition","frTerm":"« Informatique en nuage »","answer":"Cloud computing","definition":"Software or data hosted or launched on remote servers, accessible from anywhere on the internet.","page":7},{"id":"d18","type":"definition","frTerm":"Test d’intrusion","answer":"Pentest","definition":"Pentest is an ethical hacking technique that tests the vulnerability of a computer system, application or website by detecting vulnerabilities that may be exploited by a hacker or malware.","page":7},{"id":"d19","type":"definition","frTerm":"Politique de sécurité","answer":"Security policy","definition":"A security policy is an action plan defined to preserve the integrity and sustainability of a social group.","page":7},{"id":"d20","type":"definition","frTerm":"Feuille de route","answer":"Roadmap","definition":"The roadmap generally proposes a list of means, the target or targets, principles to follow and values to be respected, the priority of tasks, and a timetable for achieving those goals.","page":7},{"id":"d21","type":"definition","frTerm":"Argumenter pour convaincre","answer":"Arguing to convince","definition":"Arguing to convince supports an assertion using reasoning or evidence.","page":7},{"id":"d22","type":"definition","frTerm":"Mise en place d’un outil d’audit","answer":"Setting up an audit tool","definition":"The purpose of setting up an audit tool is to identify and assess the risks (operational, financial, reputational in particular) associated with the IT activities of a company or administration.","page":8},{"id":"d23","type":"definition","frTerm":"Perfectionnement du développement","answer":"Development improvement","definition":"Development improvement is an approach that aims to perfect the programs developed by offering innovative technical solutions.","page":8},{"id":"d24","type":"definition","frTerm":"Mise en œuvre d’une démarche qualité","answer":"Setting up a quality approach","definition":"The quality approach is all the actions carried out by a company to: improve quality management, offer better products, services to customers, and make employees evolve.","page":8},{"id":"d25","type":"definition","frTerm":"Définir une matrice de choix","answer":"Matrix of choices","definition":"The matrix of choices is a table that brings together all our choices as well as the different criteria to consider in order to decide between them. This matrix facilitates decision-making because it lets you know which is the best choice through a weighting system.","page":8}]},{"id":"maalsi-a5-2027","year":2027,"level":"A5","title":"MAALSI A5 — 2027","catalogue":"../catalogue/maalsi-a5-2027.json","source":{"title":"Consignes - Vocabulaire anglais - MAALSI A5","documentDate":"2021-09-01","pages":11,"pdfSha256":"338015ae46c687c95946349643f3af52f7c72e3cc3b6cb257d6b0041d454bf37","canonicalCatalogueSha256":"c0f01696d128d58ef9f5b90d6bed7df153b99ec539c99c18c23816d2bca52208"},"counts":{"word":50,"expression":51,"definition":50,"total":151},"exam":{"status":"provisional","date":null,"quotas":{"word":50,"expression":50,"definition":50},"total":150,"grades":{"A":120,"B":90,"C":60,"D":0},"sourceConflict":"Page 1: évaluation mentionne 25 définitions ; liste et barème indiquent 50 et 150. 51 expressions réellement listées. À confirmer avec le pilote CESI."},"newDefinitionIds":["d26","d27","d28","d29","d30","d31","d32","d33","d34","d35","d36","d37","d38","d39","d40","d41","d42","d43","d44","d45","d46","d47","d48","d49","d50"],"data":[{"id":"w01","type":"word","fr":"Logiciel","answer":"Software","page":1,"sourcePages":[1]},{"id":"w02","type":"word","fr":"Cahier des charges","answer":"Specifications","page":1,"sourcePages":[1]},{"id":"w03","type":"word","fr":"Navigateur","answer":"Browser","page":1,"sourcePages":[1]},{"id":"w04","type":"word","fr":"Moteur de recherche","answer":"Search engine","page":1,"sourcePages":[1]},{"id":"w05","type":"word","fr":"Programmation","answer":"Programming","page":1,"sourcePages":[1]},{"id":"w06","type":"word","fr":"Nom de domaine","answer":"Domain name","page":1,"sourcePages":[1]},{"id":"w07","type":"word","fr":"Compte","answer":"Account","page":2,"sourcePages":[2]},{"id":"w08","type":"word","fr":"Créer un compte","answer":"To sign up","page":2,"sourcePages":[2]},{"id":"w09","type":"word","fr":"Définir un mot de passe","answer":"To set a password","page":2,"sourcePages":[2]},{"id":"w10","type":"word","fr":"Utilisateur","answer":"User","page":2,"sourcePages":[2]},{"id":"w11","type":"word","fr":"Identifiant","answer":"Username","page":2,"sourcePages":[2]},{"id":"w12","type":"word","fr":"Bibliothèque","answer":"Library","page":2,"sourcePages":[2]},{"id":"w13","type":"word","fr":"Cadre de travail","answer":"Framework","page":2,"sourcePages":[2]},{"id":"w14","type":"word","fr":"Environnement de développement","answer":"Integrated development environment - IDE","page":2,"sourcePages":[2]},{"id":"w15","type":"word","fr":"Maintenance","answer":"Maintenance","page":2,"sourcePages":[2]},{"id":"w16","type":"word","fr":"Sauvegarde","answer":"Backup","page":2,"sourcePages":[2]},{"id":"w17","type":"word","fr":"Base de données","answer":"Database","page":2,"sourcePages":[2]},{"id":"w18","type":"word","fr":"Flux de données","answer":"Data flow","page":2,"sourcePages":[2]},{"id":"w19","type":"word","fr":"Stockage de données","answer":"Data storage","page":2,"sourcePages":[2]},{"id":"w20","type":"word","fr":"Pare-feu","answer":"Firewall","page":2,"sourcePages":[2]},{"id":"w21","type":"word","fr":"Logiciel espion","answer":"Spyware","page":2,"sourcePages":[2]},{"id":"w22","type":"word","fr":"Bande passante","answer":"Bandwidth","page":2,"sourcePages":[2]},{"id":"w23","type":"word","fr":"Interface de programmation","answer":"Application Programming Interface - API","page":2,"sourcePages":[2]},{"id":"w24","type":"word","fr":"Balise","answer":"Markup","page":2,"sourcePages":[2]},{"id":"w25","type":"word","fr":"Langage binaire","answer":"Binary language","page":2,"sourcePages":[2]},{"id":"w26","type":"word","fr":"Système de gestion de contenu","answer":"Content management system - CMS","page":2,"sourcePages":[2]},{"id":"w27","type":"word","fr":"Serveur","answer":"Server / Host","page":2,"sourcePages":[2]},{"id":"w28","type":"word","fr":"Service d’hébergement","answer":"Hosting service","page":2,"sourcePages":[2]},{"id":"w29","type":"word","fr":"Plan de site / Arborescence","answer":"Sitemap","page":2,"sourcePages":[2]},{"id":"w30","type":"word","fr":"Site statique","answer":"Static site","page":2,"sourcePages":[2]},{"id":"w31","type":"word","fr":"Site dynamique","answer":"Dynamic site","page":2,"sourcePages":[2]},{"id":"w32","type":"word","fr":"Site animé","answer":"Animated site","page":2,"sourcePages":[2]},{"id":"w33","type":"word","fr":"Refonte","answer":"Redesign","page":2,"sourcePages":[2]},{"id":"w34","type":"word","fr":"Charte graphique","answer":"Graphic charter","page":2,"sourcePages":[2]},{"id":"w35","type":"word","fr":"Bannière","answer":"Banner","page":2,"sourcePages":[2]},{"id":"w36","type":"word","fr":"Référencement","answer":"Referencing","page":2,"sourcePages":[2]},{"id":"w37","type":"word","fr":"Optimisation pour les moteurs de recherche","answer":"Search Engine Optimization - SEO","page":2,"sourcePages":[2]},{"id":"w38","type":"word","fr":"Référencement payant","answer":"Search Engine Advertising - SEA","page":2,"sourcePages":[2]},{"id":"w39","type":"word","fr":"Référencement abusif","answer":"Spamdexing","page":2,"sourcePages":[2]},{"id":"w40","type":"word","fr":"Réseau Social","answer":"Social Network","page":2,"sourcePages":[2]},{"id":"w41","type":"word","fr":"Protocole de transfert de fichier","answer":"File Transfer Protocol","page":2,"sourcePages":[2]},{"id":"w42","type":"word","fr":"Transfert de fichier","answer":"File transfer","page":2,"sourcePages":[2]},{"id":"w43","type":"word","fr":"Partage de fichier","answer":"File sharing","page":2,"sourcePages":[2]},{"id":"w44","type":"word","fr":"Télécharger","answer":"To download/To upload","page":2,"sourcePages":[2]},{"id":"w45","type":"word","fr":"Visite virtuelle","answer":"Virtual visit","page":2,"sourcePages":[2]},{"id":"w46","type":"word","fr":"Objet interactif","answer":"Interactive object","page":2,"sourcePages":[2]},{"id":"w47","type":"word","fr":"Interface utilisateur graphique","answer":"Graphic user interface","page":2,"sourcePages":[2]},{"id":"w48","type":"word","fr":"Prototype d’interface utilisateur","answer":"Mock-up","page":3,"sourcePages":[3]},{"id":"w49","type":"word","fr":"Expérience utilisateur","answer":"User experience","page":3,"sourcePages":[3]},{"id":"w50","type":"word","fr":"Maquette fonctionnelle d’un site","answer":"Wireframe","page":3,"sourcePages":[3]},{"id":"e01","type":"expression","fr":"Déclarer une variable en langage java","answer":"Declare a variable in java language","page":3,"sourcePages":[3]},{"id":"e02","type":"expression","fr":"Utiliser des tableaux pour stocker plusieurs valeurs dans une seule variable","answer":"Use arrays to store multiple values in a single variable","page":3,"sourcePages":[3]},{"id":"e03","type":"expression","fr":"Créer une chaîne en java","answer":"Create a string in java","page":3,"sourcePages":[3]},{"id":"e04","type":"expression","fr":"Exécuter des boucles","answer":"Execute loops","page":3,"sourcePages":[3]},{"id":"e05","type":"expression","fr":"Effectuer une opération d'entrée ou de sortie","answer":"Perform an input or output operation","page":3,"sourcePages":[3]},{"id":"e06","type":"expression","fr":"Traiter une information représentée sous sa forme binaire","answer":"Process a binary information","page":3,"sourcePages":[3]},{"id":"e07","type":"expression","fr":"Comprendre les principaux livrables, les jalons, ainsi que les rôles et les responsabilités de chaque personne impliquée dans une charte de projet","answer":"Understand the main deliverables, milestones, as well as the roles and responsibilities of each person involved in a project charter","page":3,"sourcePages":[3]},{"id":"e08","type":"expression","fr":"Utiliser les opérateurs booléens pour réduire, étendre ou affiner les résultats de recherche","answer":"Use Boolean operators to narrow, expand, or refine search results","page":3,"sourcePages":[3]},{"id":"e09","type":"expression","fr":"Créer une procédure stockée dans une base de données","answer":"Create a stored procedure in a database","page":3,"sourcePages":[3]},{"id":"e10","type":"expression","fr":"Utiliser les algorithmes les plus efficaces possibles pour résoudre des problèmes","answer":"Use the most efficient algorithms possible to solve problems","page":3,"sourcePages":[3]},{"id":"e11","type":"expression","fr":"Développer des solutions logicielles fiables et fonctionnelles","answer":"Develop reliable and functional software solutions","page":3,"sourcePages":[3]},{"id":"e12","type":"expression","fr":"Se positionner comme expert technique","answer":"Position oneself as a technical expert","page":3,"sourcePages":[3]},{"id":"e13","type":"expression","fr":"Gérer et optimiser la base de données","answer":"Manage and optimize the database","page":3,"sourcePages":[3]},{"id":"e14","type":"expression","fr":"Réaliser une étude logicielle","answer":"Conduct a software study","page":3,"sourcePages":[3]},{"id":"e15","type":"expression","fr":"Concevoir l’architecture des applications","answer":"Design application architecture","page":3,"sourcePages":[3]},{"id":"e16","type":"expression","fr":"Assurer la gestion des données","answer":"Ensure data management","page":3,"sourcePages":[3]},{"id":"e17","type":"expression","fr":"Sécuriser les applications","answer":"Secure applications","page":3,"sourcePages":[3]},{"id":"e18","type":"expression","fr":"Implémenter des solutions logicielles","answer":"Implement software solutions","page":3,"sourcePages":[3]},{"id":"e19","type":"expression","fr":"Créer des programmes","answer":"Build programs","page":3,"sourcePages":[3]},{"id":"e20","type":"expression","fr":"Écrire et tester le code","answer":"Write and test code","page":3,"sourcePages":[3]},{"id":"e21","type":"expression","fr":"Collaborer avec des développeurs","answer":"Collaborate with developers","page":3,"sourcePages":[3]},{"id":"e22","type":"expression","fr":"Utiliser des outils de développement","answer":"Use development tools","page":3,"sourcePages":[3]},{"id":"e23","type":"expression","fr":"Créer des applications ergonomiques","answer":"Create ergonomic applications","page":3,"sourcePages":[3]},{"id":"e24","type":"expression","fr":"Ecouter, analyser et rédiger les besoins","answer":"Listen, analyze and write needs","page":3,"sourcePages":[3]},{"id":"e25","type":"expression","fr":"Être garant de la pérennité et de l’évolution des solutions","answer":"To guarantee the sustainability and evolution of solutions","page":4,"sourcePages":[4]},{"id":"e26","type":"expression","fr":"Respecter les délais, les coûts et la qualité","answer":"Meet deadlines, costs and quality","page":4,"sourcePages":[4]},{"id":"e27","type":"expression","fr":"Satisfaire les attentes du client","answer":"Meet client expectations","page":4,"sourcePages":[4]},{"id":"e28","type":"expression","fr":"Piloter une projet d’ingénierie logicielle","answer":"Lead a software engineering project","page":4,"sourcePages":[4]},{"id":"e29","type":"expression","fr":"Construire un cahier des charges","answer":"Build specifications","page":4,"sourcePages":[4]},{"id":"e30","type":"expression","fr":"Gérer les données de l’entreprise","answer":"Manage company data","page":4,"sourcePages":[4]},{"id":"e31","type":"expression","fr":"Développer des applications mobiles","answer":"Develop mobile apps","page":4,"sourcePages":[4]},{"id":"e32","type":"expression","fr":"Accompagner la stratégie de l’entreprise","answer":"Support the company’s strategy","page":4,"sourcePages":[4]},{"id":"e33","type":"expression","fr":"Suivre les principes et bonnes pratiques de développement","answer":"Follow development principles and best practices","page":4,"sourcePages":[4]},{"id":"e34","type":"expression","fr":"Analyser et identifier tous les problèmes potentiels","answer":"Analyze and identify any potential problems","page":4,"sourcePages":[4]},{"id":"e35","type":"expression","fr":"Améliorer et maintenir le logiciel à long terme","answer":"Improve and maintain the software in the long term","page":4,"sourcePages":[4]},{"id":"e36","type":"expression","fr":"Traduire le besoin du client en demandes fonctionnelles","answer":"Translate the client's need into functional demands","page":4,"sourcePages":[4]},{"id":"e37","type":"expression","fr":"Analyser et décrire les tâches à réaliser par l’ordinateur","answer":"Analyze and describe the tasks to be performed by the computer","page":4,"sourcePages":[4]},{"id":"e38","type":"expression","fr":"Déterminer et schématiser les fonctionnalités du logiciel","answer":"Determine and schematize the software functionalities","page":4,"sourcePages":[4]},{"id":"e39","type":"expression","fr":"Déceler les défauts de programmation","answer":"Identify programming defects","page":4,"sourcePages":[4]},{"id":"e40","type":"expression","fr":"Effectuer des traitements par lot","answer":"Perform batch processes","page":4,"sourcePages":[4]},{"id":"e41","type":"expression","fr":"Contrôler les évolutions et les différentes versions du logiciel","answer":"Control developments and different versions of the software","page":4,"sourcePages":[4]},{"id":"e42","type":"expression","fr":"Maintenir en condition opérationnelle le logiciel","answer":"Keep the software in operational condition","page":4,"sourcePages":[4]},{"id":"e43","type":"expression","fr":"Mettre en production à l’issue des phases de qualification et d’intégration","answer":"Put into production at the end of the qualification and integration phases","page":4,"sourcePages":[4]},{"id":"e44","type":"expression","fr":"Rédiger le code source qui constitue le corps du logiciel","answer":"Write the source code that forms the body of the software","page":4,"sourcePages":[4]},{"id":"e45","type":"expression","fr":"Mettre en œuvre l’agilité au sein d’une équipe de développeurs","answer":"Implement agility as part of a team of developers","page":4,"sourcePages":[4]},{"id":"e46","type":"expression","fr":"Diriger des projets collaboratifs","answer":"Lead collaborative projects","page":4,"sourcePages":[4]},{"id":"e47","type":"expression","fr":"Vérifier que les fonctions offertes par le logiciel correspondent aux attentes du client","answer":"Make sure the features offered by the software are in line with the customer's expectations","page":4,"sourcePages":[4]},{"id":"e48","type":"expression","fr":"Définir les étapes clés de cycle de vie du projet","answer":"Define key lifecycle milestones for the project","page":4,"sourcePages":[4]},{"id":"e49","type":"expression","fr":"Intégrer les environnements de développement","answer":"Integrate development environments","page":4,"sourcePages":[4]},{"id":"e50","type":"expression","fr":"Gérer les modifications apportées au code source","answer":"Manage changes to source code","page":4,"sourcePages":[4]},{"id":"e51","type":"expression","fr":"Déployer le logiciel sur un serveur d’applications","answer":"Deploy the software to an application server","page":4,"sourcePages":[4]},{"id":"d01","type":"definition","frTerm":"Dette technique","answer":"Technical debt","definition":"Technical debt is the failure to comply with the design of software, intentional or not, which entails additional costs in the future.","definitionFr":"La dette technique correspond au non-respect de la conception d’un logiciel, intentionnel ou non, qui induit des coûts supplémentaires dans le futur.","page":5,"sourcePages":[5]},{"id":"d02","type":"definition","frTerm":"Progiciel de Gestion Intégré – PGI","answer":"Enterprise Resource Planning - ERP","definition":"The ERP is an information system that is used to manage and follow all of a company's information and operational services on a daily basis.","definitionFr":"Le Progiciel Intégré de Gestion est un système d’information qui sert à gérer et à suivre au quotidien l’ensemble des informations et des services opérationnels d’une entreprise.","page":5,"sourcePages":[5]},{"id":"d03","type":"definition","frTerm":"Facteur clé de succès","answer":"Key success factor","definition":"A key success factor is an essential consideration in addressing a market. Each company faces several key success factor that need to be mastered at the risk of not being competitive.","definitionFr":"Un facteur clé de succès (ou FCS) est un élément essentiel à prendre en compte pour s'attaquer à un marché. Chaque entreprise fait face à plusieurs FCS qu'il est nécessaire de maîtriser au risque de ne pas être compétitif.","page":5,"sourcePages":[5]},{"id":"d04","type":"definition","frTerm":"Test unitaire","answer":"Unit testing","definition":"Unit testing or component testing is a procedure to verify the proper functioning of a specific part of a software or portion of a program.","definitionFr":"Le test unitaire ou test de composants est une procédure permettant de vérifier le bon fonctionnement d'une partie précise d'un logiciel ou d'une portion d'un programme.","page":5,"sourcePages":[5]},{"id":"d05","type":"definition","frTerm":"Gestion des erreurs","answer":"Error management","definition":"Error management brings together the various ways to protect the user from errors and allow them to correct them. The goal is to minimize interruptions due to errors.","definitionFr":"La gestion ou traitement des erreurs regroupe les différents moyens visant à protéger l’utilisateur des erreurs et à lui permettre de les corriger. L’objectif est de minimiser les interruptions dues aux erreurs.","page":5,"sourcePages":[5]},{"id":"d06","type":"definition","frTerm":"Gestion des versions","answer":"Version / Versioning management","definition":"Version management involves managing all versions of one or more files.","definitionFr":"La gestion de versions consiste à gérer l'ensemble des versions d'un ou plusieurs fichiers.","page":5,"sourcePages":[5]},{"id":"d07","type":"definition","frTerm":"Pipeline logiciel","answer":"Software pipelining","definition":"Software pipelining is a technique used by compilers to optimize loop execution.","definitionFr":"Le pipeline logiciel est une technique utilisée par les compilateurs pour optimiser l'exécution des boucles.","page":5,"sourcePages":[5]},{"id":"d08","type":"definition","frTerm":"Maintenabilité","answer":"Maintainability","definition":"Maintainability is, in the IT field, the ability for components or applications to be maintained, consistently and at a lower cost, in working order.","definitionFr":"La maintenabilité est, dans le domaine informatique, la capacité pour des composants ou des applications à être maintenus, de manière cohérente et à moindre coût, en état de fonctionnement.","page":5,"sourcePages":[5,6]},{"id":"d09","type":"definition","frTerm":"Patron de conception","answer":"Design pattern","definition":"A design pattern is a characteristic module arrangement, recognized as good practice in response to a software design problem. It describes a standard solution that can be used in the design of different software.","definitionFr":"Un patron de conception est un arrangement caractéristique de modules, reconnu comme bonne pratique en réponse à un problème de conception d'un logiciel. Il décrit une solution standard, utilisable dans la conception de différents logiciels.","page":6,"sourcePages":[6]},{"id":"d10","type":"definition","frTerm":"Politique de test","answer":"Testing policy","definition":"A high-level document outlining the organization's key principles, approaches and objectives regarding testing activity. The test policy is therefore a document that describes why testing is done.","definitionFr":"Document de haut niveau décrivant les principes, approches et objectifs majeurs de l’organisation concernant l’activité de test. La politique de test est donc un document qui décrit pourquoi on fait des tests.","page":6,"sourcePages":[6]},{"id":"d11","type":"definition","frTerm":"Requête base de données","answer":"Database query","definition":"A query is a questioning of a database. It may have a number of criteria for specifying the application. There are several query languages, which are specific to the structure of the databases.","definitionFr":"Une requête est une interrogation d'une base de données. Elle peut comporter un certain nombre de critères pour préciser la demande. Il existe plusieurs langages de requêtes, qui sont spécifiques à la structure des bases de données.","page":6,"sourcePages":[6]},{"id":"d12","type":"definition","frTerm":"Visualisation de données","answer":"Data visualization","definition":"Data visualization is a set of graphical representation methods, in two or three dimensions, using color and frames or not. Computer resources allow complex sets of data to be represented in a simpler, educational and pedagogical way.","definitionFr":"La visualisation des données est un ensemble de méthodes de représentation graphique, en deux ou trois dimensions, utilisant ou non de la couleur et des trames. Les moyens informatiques permettent de représenter des ensembles complexes de données, de manière plus simple, didactique et pédagogique.","page":6,"sourcePages":[6]},{"id":"d13","type":"definition","frTerm":"Microservices","answer":"Microservices","definition":"Microservices are a software development technique, a variant of the architectural style of service-oriented architecture, which structures an application as a set of poorly coupled services.","definitionFr":"Les microservices sont une technique de développement logiciel, une variante du style architectural de l'architecture orientée services, qui structure une application comme un ensemble de services faiblement couplés.","page":6,"sourcePages":[6]},{"id":"d14","type":"definition","frTerm":"« Plateforme à la demande »","answer":"Platform as a service (Paas)","definition":"A cloud service category that offers a processing platform and a software layer as a service.","definitionFr":"Catégorie de services cloud qui propose une plateforme de traitement et une couche logicielle en tant que service.","page":6,"sourcePages":[6]},{"id":"d15","type":"definition","frTerm":"Critères de choix","answer":"Selection criteria","definition":"Defining selection criteria allows you to select the most relevant criteria based on a goal to be achieved.","definitionFr":"Définir des critères de choix permet de retenir les critères les plus pertinents en fonction d'un objectif à atteindre.","page":6,"sourcePages":[6,7]},{"id":"d16","type":"definition","frTerm":"Architecture logicielle","answer":"Software architecture","definition":"A software architecture is designed with the needs of the future user of the application based on the study and the results of creating an element or functionality of the software that will suit the needs in question.","definitionFr":"Une architecture logicielle est conçue en prenant en considération les besoins du futur utilisateur de l’application sur lesquels seront basés l’étude et les résultats de la création d’un élément ou d’une fonctionnalité du logiciel qui conviendra aux besoins en question.","page":7,"sourcePages":[7]},{"id":"d17","type":"definition","frTerm":"« Informatique en nuage »","answer":"Cloud computing","definition":"Software or data hosted or launched on remote servers, accessible from anywhere on the internet.","definitionFr":"Il s’agit de logiciels ou de données hébergées ou lancées sur des serveurs distants, accessibles depuis n’importe où sur internet.","page":7,"sourcePages":[7]},{"id":"d18","type":"definition","frTerm":"Test d’intrusion","answer":"Pentest","definition":"Pentest is an ethical hacking technique that tests the vulnerability of a computer system, application or website by detecting vulnerabilities that may be exploited by a hacker or malware.","definitionFr":"Le pentest est une technique de piratage éthique consistant à tester la vulnérabilité d’un système informatique, d’une application ou d’un site web en détectant les failles susceptibles d’être exploitées par un hacker ou un logiciel malveillant.","page":7,"sourcePages":[7]},{"id":"d19","type":"definition","frTerm":"Politique de sécurité","answer":"Security policy","definition":"A security policy is an action plan defined to preserve the integrity and sustainability of a social group.","definitionFr":"Une politique de sécurité est un plan d'action défini pour préserver l'intégrité et la pérennité d'un groupe social.","page":7,"sourcePages":[7]},{"id":"d20","type":"definition","frTerm":"Feuille de route","answer":"Roadmap","definition":"The roadmap generally proposes a list of means, the target or targets, principles to follow and values to be respected, the priority of tasks, and a timetable for achieving those goals.","definitionFr":"La feuille de route propose généralement le recensement des moyens, la ou les cibles, les principes à suivre et les valeurs à respecter, la priorité des tâches, ainsi qu’un calendrier pour atteindre ces buts.","page":7,"sourcePages":[7]},{"id":"d21","type":"definition","frTerm":"Argumenter pour convaincre","answer":"Arguing to convince","definition":"Arguing to convince supports an assertion using reasoning or evidence.","definitionFr":"Argumenter pour convaincre permet d’appuyer une affirmation à l’aide d’un raisonnement ou de preuves.","page":7,"sourcePages":[7]},{"id":"d22","type":"definition","frTerm":"Mise en place d’un outil d’audit","answer":"Setting up an audit tool","definition":"The purpose of setting up an audit tool is to identify and assess the risks (operational, financial, reputational in particular) associated with the IT activities of a company or administration.","definitionFr":"La mise en place d'un outil d'audit a pour objectif d'identifier et d’évaluer les risques (opérationnels, financiers, de réputation notamment) associés aux activités informatiques d'une entreprise ou d'une administration.","page":7,"sourcePages":[7]},{"id":"d23","type":"definition","frTerm":"Perfectionnement du développement","answer":"Development improvement","definition":"Development improvement is an approach that aims to perfect the programs developed by offering innovative technical solutions.","definitionFr":"Le perfectionnement du développement est une démarche qui vise à améliorer les programmes développés en proposant des solutions techniques innovantes.","page":8,"sourcePages":[8]},{"id":"d24","type":"definition","frTerm":"Mise en œuvre d’une démarche qualité","answer":"Setting up a quality approach","definition":"The quality approach is all the actions carried out by a company to: improve quality management, offer better products, services to customers, and make employees evolve.","definitionFr":"La démarche qualité est l'ensemble des actions menées par une entreprise pour : améliorer la gestion de la qualité, proposer de meilleurs produits, prestations aux clients, faire évoluer les salariés.","page":8,"sourcePages":[8]},{"id":"d25","type":"definition","frTerm":"Définir une matrice de choix","answer":"Matrix of choices","definition":"The matrix of choices is a table that brings together all our choices as well as the different criteria to consider in order to decide between them. This matrix facilitates decision-making because it lets you know which is the best choice through a weighting system.","definitionFr":"La matrice de choix est un tableau qui regroupe tous nos choix ainsi que les différents critères à considérer pour les départager. Cette matrice facilite la prise de décision parce qu’elle permet de savoir quel est le meilleur choix grâce à un système de pondération.","page":8,"sourcePages":[8]},{"id":"d26","type":"definition","frTerm":"Analyse SWOT","answer":"SWOT analysis","definition":"Strengths, Weaknesses, Opportunities and Threats. Business strategy tool that determines the options available in a strategic area of activity.","definitionFr":"Forces, Faiblesses, Opportunités et Menaces. Outil de stratégie d'entreprise permettant de déterminer les options offertes dans un domaine d'activité stratégique.","page":8,"sourcePages":[8]},{"id":"d27","type":"definition","frTerm":"Schéma directeur","answer":"Master plan","definition":"The purpose of an organization's master plan is to provide strategic directions in a forward-looking manner in order to roughly define the articulation of the achievement of the main objectives over time. It thus allows to set priorities in terms of achieving the objectives and to give visibility on the ambitions of the organization.","definitionFr":"Le schéma directeur d'une organisation a pour but de donner les orientations stratégiques de manière prospective afin de définir grossièrement l'articulation de la réalisation des principaux objectifs dans le temps. Il permet ainsi de définir des priorités en terme de réalisation des objectifs et de donner une visibilité sur les ambitions de l'organisation.","page":8,"sourcePages":[8]},{"id":"d28","type":"definition","frTerm":"Cartographie des processus","answer":"Process mapping","definition":"Graphic representation of an organization's processes. It highlights the link between the tasks that make up the process and their sequence.","definitionFr":"Représentation graphique des processus d’une organisation. Elle met en exergue le lien entre les tâches qui forment le processus et leur enchaînement.","page":8,"sourcePages":[8]},{"id":"d29","type":"definition","frTerm":"Architecture orientée services (AOS)","answer":"Service-oriented architecture (SOA)","definition":"Service-oriented architecture is a software development model based on distributed application components with discovery, access control, data mapping and security features.","definitionFr":"L'architecture orientée services est un modèle de développement logiciel à base de composants applicatifs distribués et doté de fonctions de découverte, de contrôle d'accès, de mappage de données et de sécurité.","page":8,"sourcePages":[8,9]},{"id":"d30","type":"definition","frTerm":"« Logiciel à la demande »","answer":"Software as a service (SaaS)","definition":"A cloud service model where the user can access an app directly in rental mode.","definitionFr":"Modèle de service cloud où l’utilisateur accède directement en mode locatif à une application.","page":9,"sourcePages":[9]},{"id":"d31","type":"definition","frTerm":"Cas d’utilisation","answer":"Use case","definition":"The use case corresponds to a set of actions carried out by the system in interaction with the actors for a purpose.","definitionFr":"Le cas d'utilisation correspond à un ensemble d'actions réalisées par le système en interaction avec les acteurs en vue d'une finalité.","page":9,"sourcePages":[9]},{"id":"d32","type":"definition","frTerm":"Cahier des charges","answer":"Scope statement","definition":"The scope statement or specifications is a document that defines the framing of a project as a whole. Needs, objectives, constraints, expected functionalities, deadlines and budget are formalized in the most accurate way possible.","definitionFr":"Le cahier des charges est un document qui définit le cadrage d’un projet dans son ensemble. Les besoins, les objectifs, les contraintes, les fonctionnalités attendues, les délais et le budget y sont formalisés de la manière la plus précise possible.","page":9,"sourcePages":[9]},{"id":"d33","type":"definition","frTerm":"Jalons","answer":"Milestones","definition":"A milestone, in project management, is the end of a stage, the end of a job.","definitionFr":"Un jalon, dans le cadre de la gestion de projet, est la fin d'une étape, la fin d'un travail.","page":9,"sourcePages":[9]},{"id":"d34","type":"definition","frTerm":"Chemin critique","answer":"Critical path method (CPM)","definition":"A critical path refers to the orderly list of operations necessary to achieve the desired result, the total duration of which gives the duration of the project.","definitionFr":"Un chemin critique désigne la (ou les) liste(s) ordonnée(s) des opérations nécessaires pour obtenir le résultat voulu, dont la durée totale donne la durée du projet.","page":9,"sourcePages":[9]},{"id":"d35","type":"definition","frTerm":"Suivi d’avancement projet","answer":"Project progress monitoring","definition":"The purpose of project progress monitoring (or follow-up of project tasks or activities) is to ensure that the project is proceeding in accordance with the established schedule and that human, material and financial resources are well defined and used wisely.","definitionFr":"Le suivi d'avancement (ou suivi des tâches ou des activités du projet) a pour but de vérifier que le projet se déroule conformément au planning établi et que les ressources humaines, matérielles et financières sont bien définies et utilisées à bon escient.","page":9,"sourcePages":[9]},{"id":"d36","type":"definition","frTerm":"Parties prenantes","answer":"Stakeholders","definition":"A stakeholder is a group of individuals who can influence or be influenced by the achievement of a company's goals.","definitionFr":"Une partie prenante est un groupe d'individus qui peut influencer ou qui peut être influencé par la réalisation des objectifs d'une entreprise.","page":9,"sourcePages":[9]},{"id":"d37","type":"definition","frTerm":"Comité de pilotage","answer":"Steering committee","definition":"A steering committee is the group of executives responsible for ensuring the smooth running of a project within a company.","definitionFr":"Un comité de pilotage est le groupe de dirigeants chargé de veiller au bon fonctionnement d'un projet au sein d'une entreprise.","page":9,"sourcePages":[9]},{"id":"d38","type":"definition","frTerm":"Appel d’offres","answer":"Invitation to tender (ITT)","definition":"An invitation to tender is a formal, structured procedure for generating competing offers from different potential suppliers or contractors.","definitionFr":"Un appel d'offres est une procédure qui permet à un commanditaire, de faire le choix de l'entreprise la plus à même de réaliser une prestation de travaux, fournitures ou services.","page":9,"sourcePages":[9,10]},{"id":"d39","type":"definition","frTerm":"Analyse de la valeur","answer":"Value analysis","definition":"Based on functional analysis, this technique allows to optimize choices from an economic perspective in order to limit itself to the necessary and to focus on the real needs of the customer.","definitionFr":"Basée sur l'analyse fonctionnelle, cette technique permet d'optimiser les choix dans une perspective économique afin de se limiter au nécessaire et de se concentrer sur les besoins réels du client.","page":10,"sourcePages":[10]},{"id":"d40","type":"definition","frTerm":"Aléa","answer":"Hazard","definition":"A hazard is the unpredictable turn that an event can take.","definitionFr":"Un aléa est la tournure imprévisible que peut prendre un événement.","page":10,"sourcePages":[10]},{"id":"d41","type":"definition","frTerm":"Maquette","answer":"Mock-up","definition":"A mock-up is a partial or complete representation of a system or object (existing or in project) in order to test and validate certain aspects and/or behavior (functional model).","definitionFr":"Une maquette est une représentation partielle ou complète d'un système ou d'un objet (existant ou en projet) afin d'en tester et valider certains aspects et/ou le comportement (maquette fonctionnelle).","page":10,"sourcePages":[10]},{"id":"d42","type":"definition","frTerm":"Structure organisationnelle (du projet)","answer":"Organizational Breakdown Structure (OBS)","definition":"Organizational Breakdown Structure (OBS) is a diagram that represents the responsibilities of each member for each task of a project.","definitionFr":"La structure organisationnelle est un schéma qui représente les responsabilités de chaque membre pour chaque tâche d'un projet.","page":10,"sourcePages":[10]},{"id":"d43","type":"definition","frTerm":"Avenant","answer":"Endorsement","definition":"An endorsement is an act by which an act in progress is amended by correcting, removing, or adding certain provisions.","definitionFr":"Un avenant est un acte par lequel on modifie un acte en cours en rectifiant, supprimant, ou ajoutant certaines dispositions.","page":10,"sourcePages":[10]},{"id":"d44","type":"definition","frTerm":"Bilan projet","answer":"Project assessment","definition":"The project is reviewed with the entire team at several stages of the project, through intermediate evaluations and a final assessment.","definitionFr":"Le bilan du projet se fait avec l’ensemble de l’équipe à plusieurs étapes du projet, par des évaluations intermédiaires et un bilan final.","page":10,"sourcePages":[10]},{"id":"d45","type":"definition","frTerm":"Organisation apprenante","answer":"Learning organization","definition":"A learning organization is a human organization (business, administration, etc.) that implements a set of practices and arrangements to keep up with its ecosystem.","definitionFr":"Une organisation apprenante est une organisation humaine (entreprise, administration, etc.) qui met en œuvre un ensemble de pratiques et de dispositions pour rester en phase avec son écosystème.","page":10,"sourcePages":[10]},{"id":"d46","type":"definition","frTerm":"Chaîne logistique","answer":"Supply chain","definition":"The supply chain represents the entire network that allows the delivery of products or services from raw materials to end customers.","definitionFr":"La chaîne logistique représente l'ensemble du réseau qui permet la livraison de produits ou services depuis les matières premières jusqu'aux clients finaux.","page":10,"sourcePages":[10,11]},{"id":"d47","type":"definition","frTerm":"Veille technologique","answer":"Technological watch","definition":"Technological watch or scientific and technical watch consists of systematic information about the latest techniques and especially about their commercial availability.","definitionFr":"La veille technologique ou veille scientifique et technique consiste à s'informer de façon systématique sur les techniques les plus récentes et surtout sur leur mise à disposition commerciale.","page":11,"sourcePages":[11]},{"id":"d48","type":"definition","frTerm":"VUCA","answer":"VUCA","definition":"VUCA is an acronym used to describe or question volatility, uncertainty, complexity and ambiguity of conditions and situations.","definitionFr":"VUCA est un acronyme utilisé pour décrire ou questionner la volatilité, l’incertitude, la complexité et l’ambiguïté des conditions et situations.","page":11,"sourcePages":[11]},{"id":"d49","type":"definition","frTerm":"Accompagnement au changement","answer":"Change management","definition":"Change management is the set of operations carried out within an organization to enable it to adapt to change and change in the environment.","definitionFr":"L’accompagnement au changement est l'ensemble des opérations effectuées au sein d'une organisation pour lui permettre de s'adapter au changement et à l'évolution de l'environnement.","page":11,"sourcePages":[11]},{"id":"d50","type":"definition","frTerm":"Structure organisationnelle","answer":"Organizational structure","definition":"The organizational structure of an organization is all its rules for the distribution of authority, tasks, control and coordination.","definitionFr":"La structure organisationnelle d'une organisation est l'ensemble de ses règles de répartition de l'autorité, des tâches, de contrôle et de coordination.","page":11,"sourcePages":[11]}]}]);

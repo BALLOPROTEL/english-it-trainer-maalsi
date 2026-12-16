@@ -194,5 +194,60 @@ try{
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await test('Migration IndexedDB, historique et restauration : '+entry,async()=>{
+      const context=await browser.newContext({acceptDownloads:true});
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        const legacyRaw=JSON.stringify(seed,null,2);
+        await page.addInitScript(({key,legacyRaw})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,legacyRaw);},{key,legacyRaw});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),legacyRaw);
+        const getRecords=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+          const req=indexedDB.open('maalsi-english-progress',1);
+          req.onerror=()=>reject(req.error);req.onsuccess=()=>{
+            const db=req.result;const tx=db.transaction('records','readonly');const read=tx.objectStore('records').getAll();
+            read.onsuccess=()=>{resolve(read.result);db.close();};read.onerror=()=>reject(read.error);
+          };
+        }));
+        const first=await getRecords();
+        assert.equal(first.filter(x=>x.key.startsWith('program:')).length,2);
+        assert.deepEqual(first.find(x=>x.key==='program:maalsi-a4-2026').state,seed);
+        await page.reload();await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),legacyRaw);
+        assert.deepEqual(await getRecords(),first);
+        await page.locator('#mistakeModeBtn').click();
+        await page.locator('#unknownBtn').click();await page.locator('#nextBtn').click();
+        await page.locator('#resultScore').waitFor({state:'visible'});
+        await page.locator('#resultHomeBtn').click();
+        assert.match(await page.locator('#historyCount').textContent(),/1 session/);
+        const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+        assert.equal(saved.history.length,1);assert.equal(saved.history[0].score,0);
+        const downloadPromise=page.waitForEvent('download');await page.locator('#exportBackupBtn').click();const download=await downloadPromise;
+        const backup=JSON.parse(await fs.readFile(await download.path(),'utf8'));
+        assert.equal(backup.version,1);assert.deepEqual(backup.programs['maalsi-a4-2026'],saved);
+        const before=await page.evaluate(k=>localStorage.getItem(k),key);
+        const bad=structuredClone(backup);bad.programs['maalsi-a4-2026'].stats.w01.correct=999;
+        await page.locator('#backupFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+        await page.waitForFunction(()=>document.querySelector('#toast').textContent.startsWith('Import refusé'));
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),before);
+        const valid=structuredClone(backup);valid.programs['maalsi-a4-2026'].bestExam=120;valid.selectedProgram='maalsi-a5-2027';
+        page.once('dialog',d=>d.accept());
+        await page.locator('#backupFile').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(valid))});
+        await page.waitForFunction(()=>document.querySelector('#programSelect').value==='maalsi-a5-2027');
+        assert.equal(await page.locator('#masteredStat').textContent(),'0/151');
+        await page.locator('#programSelect').selectOption('maalsi-a4-2026');
+        assert.equal(await page.locator('#bestStat').textContent(),'120/125');
+        assert.equal(await page.locator('#previousBackupBtn').isDisabled(),false);
+        const prevPromise=page.waitForEvent('download');await page.locator('#previousBackupBtn').click();const previous=JSON.parse(await fs.readFile(await (await prevPromise).path(),'utf8'));
+        assert.deepEqual(previous.programs['maalsi-a4-2026'],saved);
+        await page.reload();await page.waitForFunction(()=>document.querySelector('#storageStatus').dataset.status==='indexeddb');
+        assert.equal(await page.locator('#bestStat').textContent(),'120/125');
+        const records=await getRecords();
+        assert.equal(records.find(x=>x.key==='checkpoint:import').backup.programs['maalsi-a4-2026'].bestExam,111);
+        assert.equal(records.find(x=>x.key==='program:maalsi-a4-2026').state.bestExam,120);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
