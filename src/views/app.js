@@ -2,6 +2,7 @@ import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions } from ".
 import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-engine.js";
 import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText, stopSpeech, speechAvailable } from "../services/speech.js";
+import { setupPwa } from "../services/pwa.js";
 import { assessLanguage, makeLanguageAnswer } from "../core/language-engine.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
@@ -706,6 +707,7 @@ export function mountApp(entries) {
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
     setInterval(refreshLearningWhenHome,60000);
 
+    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&!$("homeView").classList.contains("hidden"),flush:()=>repository.flush(),notify:toast});
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";

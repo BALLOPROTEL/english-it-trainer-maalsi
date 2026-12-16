@@ -22,7 +22,7 @@ if(dist){
   for(const name of assets){const target=path.join(directory,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(root,name),target);}
   const index=path.join(directory,'index.html');
   const html=fs.readFileSync(index,'utf8');
-  if(!html.includes('rel="manifest"'))fs.writeFileSync(index,html.replace('</head>',pwaHead+'  <meta http-equiv="Content-Security-Policy" content="'+policy+'">\n</head>'));
+  if(!html.includes('rel="manifest"'))fs.writeFileSync(index,html.replace('<head>','<head>\n  <meta http-equiv="Content-Security-Policy" content="'+policy+'">\n'+pwaHead));
 }
 const files=(dist?list(directory).filter(name=>name!=='sw.js'):['index.html',...assets]).sort();
 const worker=renderWorker(directory,files);

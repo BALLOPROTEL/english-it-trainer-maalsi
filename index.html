@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
   <title>English IT Trainer - MAALSI A4</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DLCOoprhXXI9zDVAQAv0dnC0SKkmiV2LC8svq1/9e7Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <style>
     :root {
       --bg: #f6f7f9;
@@ -609,6 +613,15 @@
         </div>
         <p id="audioAvailability" role="status"></p>
         <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
+      </section>
+      <section class="storage-panel" aria-labelledby="pwaHeading">
+        <h2 id="pwaHeading">Application hors connexion</h2>
+        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
+        <div class="storage-actions">
+          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
+          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+        </div>
+        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
       </section>
       <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
         <h2 id="dataHeading" tabindex="-1">Mes données</h2>
@@ -1267,6 +1280,65 @@ function speakText(text,toast,options={}){
     env.speechSynthesis.speak(utterance);
     return true;
   }catch{fail();return false;}
+}
+
+// PWA registration is limited to final HTML builds, not Vite dev or file://.
+function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
+  const status=document.getElementById("pwaStatus"),install=document.getElementById("installAppBtn"),update=document.getElementById("updateAppBtn");
+  if(!status||!install||!update)return;
+  let prompt=null,registration=null,updating=false,ready=false;
+  const setStatus=text=>{status.textContent=text;};
+  if(!document.querySelector('link[rel="manifest"]')||!window.isSecureContext||!("serviceWorker" in navigator)||!["https:","http:"].includes(location.protocol)){
+    setStatus("Mode autonome : installation hors connexion indisponible sur cette adresse.");
+    return;
+  }
+  function networkStatus(){
+    if(!navigator.onLine)setStatus(ready?"Hors connexion · application disponible":"Hors connexion · cache pas encore prêt");
+    else if(registration?.waiting)setStatus("Mise à jour disponible. Termine ta session avant de l’appliquer.");
+    else if(ready)setStatus("Prêt pour une utilisation hors connexion.");
+    else setStatus("Préparation du cache hors connexion…");
+  }
+  window.addEventListener("online",networkStatus);
+  window.addEventListener("offline",networkStatus);
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();prompt=event;install.classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled",()=>{prompt=null;install.classList.add("hidden");notify("Application installée.");});
+  install.addEventListener("click",async()=>{
+    if(!prompt)return;
+    const event=prompt;prompt=null;install.classList.add("hidden");
+    try{await event.prompt();await event.userChoice;}catch{notify("Installation indisponible. Utilise le menu du navigateur.");}
+  });
+  function showUpdate(){
+    if(registration?.waiting&&navigator.serviceWorker.controller){
+      update.classList.remove("hidden");
+      networkStatus();
+    }
+  }
+  update.addEventListener("click",async()=>{
+    if(updating||!registration?.waiting)return;
+    if(!canReload()){notify("Termine ou mets en pause ta session avant la mise à jour.");return;}
+    if(!confirm("Appliquer la mise à jour ? Les données enregistrées restent conservées."))return;
+    updating=true;update.disabled=true;
+    try{await flush();if(!canReload())throw Error("Session active");registration.waiting.postMessage({type:"ACTIVATE_UPDATE"});}
+    catch{updating=false;update.disabled=false;notify("Mise à jour non appliquée. Réessaie depuis l’accueil.");}
+  });
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(updating)location.reload();
+    else {ready=true;networkStatus();}
+  });
+  networkStatus();
+  navigator.serviceWorker.register(new URL("./sw.js",document.baseURI),{scope:"./",updateViaCache:"none"}).then(reg=>{
+    registration=reg;showUpdate();
+    const watch=worker=>worker?.addEventListener("statechange",()=>{
+      if(worker.state==="installed")showUpdate();
+      if(worker.state==="activated"){ready=true;networkStatus();}
+      if(worker.state==="redundant"&&!ready)setStatus("Cache indisponible : vérifie ta connexion et recharge.");
+    });
+    watch(reg.installing);
+    reg.addEventListener("updatefound",()=>watch(reg.installing));
+    return navigator.serviceWorker.ready;
+  }).then(()=>{ready=true;networkStatus();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
 }
 
 
@@ -1969,6 +2041,7 @@ function mountApp(entries) {
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
     setInterval(refreshLearningWhenHome,60000);
 
+    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&!$("homeView").classList.contains("hidden"),flush:()=>repository.flush(),notify:toast});
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";

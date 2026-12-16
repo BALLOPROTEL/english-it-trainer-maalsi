@@ -160,6 +160,15 @@
         <p id="audioAvailability" role="status"></p>
         <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
       </section>
+      <section class="storage-panel" aria-labelledby="pwaHeading">
+        <h2 id="pwaHeading">Application hors connexion</h2>
+        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
+        <div class="storage-actions">
+          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
+          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+        </div>
+        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
+      </section>
       <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
         <h2 id="dataHeading" tabindex="-1">Mes données</h2>
         <p id="storageStatus" role="status">Initialisation du stockage…</p>
