@@ -1,0 +1,11 @@
+# LOT-08 — Apprentissage complémentaire
+
+Prérequis LOT-07 : main 688e8463dd662f025d0ee1bc79cd390eca709c31, CI 49816938492 et Pages 49816933277 success.
+
+Traduction libre : mots, expressions, définitions (question EN masquée), choix de volume ou totalité, sans proposition. Dictée : mots et expressions, lecture demandée explicitement, vitesse normale ou lente, pas de réponse ni page dévoilée avant correction. Synthèse Web Speech API selon voix du navigateur ; indisponibilité détectée et passage possible vers traduction libre. Pas de microphone, pas d'évaluation automatique de l'accent, pas de service externe ni de garantie sur les voix du système.
+
+Correction conservatrice : normalisation Unicode, casse, accents, apostrophes, ponctuation, espaces. Variantes explicitement listées par ID dans language-engine.js, distinctes du texte officiel. Pas de validation sémantique générale ni de distance floue susceptible d'accepter un autre terme. Les formulations du support, même imparfaites, restent les références. La dictée évalue la transcription et non une certification complète de compréhension orale. Les réponses affichent la saisie, la formulation attendue, et une explication ; le français est révélé après écoute.
+
+Chaque réponse alimente la répétition espacée, sans modifier les statistiques QCU ni le meilleur score. Les sessions terminées stockent la réponse réelle dans des champs facultatifs practiceMode/typedResponse ; selected conserve le résultat canonique afin de maintenir la compatibilité des anciens scores et sauvegardes. Validation de cohérence lors de l'import. Session interrompue : rappels déjà effectués conservés, historique détaillé seulement si terminée ; en cas de repli audio, nouvelle session sur les notions restantes. Aucun catalogue ou format d'examen modifié.
+
+Tests Node : toutes les formulations officielles A4/A5, variantes, accents, casse, refus de réponses incorrectes, sauvegardes, faux service de synthèse vocale et erreurs. Chromium : saisie réelle, correction, résultat, rechargement, isolation et simulation de disponibilité/erreur audio sur les deux artefacts. Un test d'écoute humaine reste nécessaire sur appareil réel ; le mock ne valide pas la qualité acoustique.

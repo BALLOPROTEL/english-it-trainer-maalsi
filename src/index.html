@@ -146,6 +146,20 @@
         </div>
       </div>
 
+      <section class="learning-panel language-panel" aria-labelledby="languageHeading">
+        <h2 id="languageHeading">Écouter et écrire</h2>
+        <p>Retrouve les termes sans propositions ou retranscris ce que tu entends. La dictée porte sur les mots et expressions ; la traduction inclut aussi les définitions.</p>
+        <div class="learning-goal">
+          <label for="languageCategory">Catégorie</label>
+          <select id="languageCategory"><option value="all">Toutes</option><option value="word">Mots métier</option><option value="expression">Expressions</option><option value="definition">Définitions (traduction)</option></select>
+          <label for="languageCount">Volume</label>
+          <select id="languageCount"><option>5</option><option selected>10</option><option>20</option><option value="all">Toutes disponibles</option></select>
+          <button class="primary-btn" id="typedStartBtn">Traduction libre</button>
+          <button class="secondary-btn" id="listeningStartBtn">Dictée anglaise</button>
+        </div>
+        <p id="audioAvailability" role="status"></p>
+        <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
+      </section>
       <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
         <h2 id="dataHeading" tabindex="-1">Mes données</h2>
         <p id="storageStatus" role="status">Initialisation du stockage…</p>
@@ -192,6 +206,19 @@
               <button class="secondary-btn" data-rating="good">Bien</button>
               <button class="secondary-btn" data-rating="easy">Facile</button>
             </div>
+          </div>
+          <div class="language-controls hidden" id="languageControls">
+            <div class="listening-controls hidden" id="listeningControls">
+              <button type="button" class="secondary-btn" id="listenNormalBtn">Écouter</button>
+              <button type="button" class="secondary-btn" id="listenSlowBtn">Écouter lentement</button>
+              <p id="listeningStatus" role="status"></p>
+              <button type="button" class="secondary-btn hidden" id="audioFallbackBtn">Continuer en traduction libre</button>
+            </div>
+            <form id="typedForm" class="typed-form">
+              <label for="typedInput">Ta réponse en anglais</label>
+              <textarea id="typedInput" rows="3" maxlength="500" required lang="en" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+              <button type="submit" class="primary-btn" id="typedSubmit">Vérifier ma réponse</button>
+            </form>
           </div>
           <div class="feedback hidden" id="feedbackBox" role="status"></div>
           <div class="quiz-footer">

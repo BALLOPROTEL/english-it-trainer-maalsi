@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-07
+## Unreleased — V2.0 / LOT-08
+- Traduction libre et dictée anglaise, écoute normale/lente, variantes pédagogiques séparées du support.
+- Correction expliquée, historique des saisies, repli sans audio et tests dédiés.
+
+## LOT-07
 - Interface sobre, navigation par sections, pictogrammes SVG, responsive et accessibilité.
 - Contrôles historiques conservés, aucun changement des catalogues ou moteurs pédagogiques.
 

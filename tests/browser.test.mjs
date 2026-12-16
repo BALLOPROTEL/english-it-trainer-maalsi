@@ -359,5 +359,80 @@ try{
         assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await test('Traduction libre, dictée et repli audio : '+entry,async()=>{
+      const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+      try{
+        const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{
+          if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));
+          window.audioCalls=[];
+          window.SpeechSynthesisUtterance=class{constructor(text){this.text=text;}};
+          Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+            cancel(){},getVoices(){return [{lang:'en-US'}];},
+            speak(u){window.audioCalls.push({text:u.text,rate:u.rate});queueMicrotask(()=>window.forceAudioError?u.onerror({error:'voice-unavailable'}):u.onend());}
+          }});
+        },{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        await page.locator('#languageCategory').selectOption('word');
+        await page.locator('#languageCount').selectOption('5');
+        await page.locator('#typedStartBtn').click();
+        assert.equal(await page.locator('#optionsContainer').isVisible(),false);
+        for(let i=1;i<=5;i++){
+          const prompt=await page.locator('#questionText').textContent();
+          const item=data.find(x=>x.type==='word'&&x.fr===prompt);
+          assert.ok(item,prompt);
+          const answer=i===1?'wrong answer 123':item.answer.toUpperCase();
+          await page.locator('#typedInput').fill(answer);
+          await page.locator('#typedSubmit').click();
+          assert.match(await page.locator('#feedbackBox').textContent(),i===1?/Réponse à revoir/:/Formulation attendue reconnue/);
+          assert.equal(await page.locator('#typedInput').isDisabled(),true);
+          await page.locator('#nextBtn').click();
+        }
+        assert.equal(await page.locator('#resultScore').textContent(),'4/5');
+        assert.equal(await page.locator('#resultGrade').isVisible(),false);
+        assert.match(await page.locator('#resultMistakes').textContent(),/wrong answer 123/);
+        const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+        assert.deepEqual(saved.stats,seed.stats);assert.equal(saved.bestExam,111);
+        assert.equal(saved.history[0].rows[0].typedResponse,'wrong answer 123');
+        assert.equal(saved.history[0].rows[0].practiceMode,'typed');
+        await page.locator('#resultHomeBtn').click();
+        await page.reload();
+        await page.waitForFunction(()=>document.querySelector('#historyCount').textContent.startsWith('1 session'));
+        await page.locator('#languageCategory').selectOption('word');
+        await page.locator('#languageCount').selectOption('5');
+        await page.locator('#listeningStartBtn').click();
+        assert.equal(await page.locator('#pageRef').isVisible(),false);
+        assert.equal(await page.locator('#questionText').textContent(),'Écoute et retranscris le terme ou l’expression.');
+        await page.locator('#listenNormalBtn').click();await page.locator('#listenSlowBtn').click();
+        const calls=await page.evaluate(()=>window.audioCalls);
+        assert.equal(calls.length,2);assert.equal(calls[0].rate,.9);assert.equal(calls[1].rate,.65);
+        assert.equal(calls[0].text,calls[1].text);
+        await page.locator('#typedInput').fill(calls[0].text);
+        await page.locator('#typedSubmit').click();
+        assert.match(await page.locator('#feedbackBox').textContent(),/Formulation attendue reconnue/);
+        await page.locator('#nextBtn').click();
+        await page.evaluate(()=>{window.forceAudioError=true;});
+        await page.locator('#listenNormalBtn').click();
+        await page.locator('#audioFallbackBtn').waitFor({state:'visible'});
+        page.once('dialog',d=>d.accept());await page.locator('#audioFallbackBtn').click();
+        assert.match(await page.locator('#quizModeTitle').textContent(),/Traduction libre/);
+        assert.equal(await page.locator('#listeningControls').isVisible(),false);
+        assert.equal(await page.locator('#quizCounter').textContent(),'Question 1 sur 4');
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+        await page.locator('#quitQuizBtn').click();
+        const original=await page.evaluate(k=>localStorage.getItem(k),key);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        assert.equal(await page.locator('#historyCount').textContent(),'0 session(s) terminée(s)');
+        await page.evaluate(()=>{Object.defineProperty(window,'SpeechSynthesisUtterance',{value:undefined,configurable:true});});
+        await page.locator('#listeningStartBtn').click();
+        assert.equal(await page.locator('#homeView').isVisible(),true);
+        assert.match(await page.locator('#audioAvailability').textContent(),/indisponible/);
+        await page.locator('#typedStartBtn').click();
+        assert.equal(await page.locator('#typedInput').isVisible(),true);
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

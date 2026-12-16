@@ -1,7 +1,8 @@
 import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions } from "../core/quiz-engine.js";
 import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-engine.js";
 import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
-import { speakText } from "../services/speech.js";
+import { speakText, stopSpeech, speechAvailable } from "../services/speech.js";
+import { assessLanguage, makeLanguageAnswer } from "../core/language-engine.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
 import { readLearning, recordLearningReview, learningOverview, learningStatus, planLearning, LEARNING_GOALS } from "../core/learning-engine.js";
@@ -25,6 +26,7 @@ export function mountApp(entries) {
     let toastTimer = null;
 
     function showView(id) {
+      if(id!=="quizView")stopSpeech();
       views.forEach(v => $(v).classList.toggle("hidden", v !== id));
       $("programSelect").disabled = id === "quizView";
       $("mainNav").classList.toggle("hidden",id==="quizView"||id==="resultView");
@@ -54,7 +56,8 @@ export function mountApp(entries) {
         exam: !!options.exam,
         immediate: options.immediate !== false,
         flash:!!options.flash,
-        questions: options.flash ? items.map(item=>({item,options:[]})) : buildQuestions(items, DATA),
+        practiceMode: options.practiceMode || null,
+        questions: options.flash || options.practiceMode ? items.map(item=>({item,options:[]})) : buildQuestions(items, DATA),
         index: 0,
         answers: [],
         locked: false
@@ -90,6 +93,35 @@ export function mountApp(entries) {
       startQuiz(items,{title:"Flashcards · autoévaluation · "+items.length+" cartes",immediate:true,flash:true});
     }
 
+    function startLanguage(mode,items=null) {
+      if(mode==="listening"&&!speechAvailable()){
+        toast("Audio indisponible : la traduction libre reste accessible.");
+        $("audioAvailability").textContent="Audio indisponible sur ce navigateur. Utilise la traduction libre.";
+        return;
+      }
+      const category=$("languageCategory").value;
+      let pool=items||filterProgramItems(program,category);
+      if(mode==="listening")pool=pool.filter(x=>x.type!=="definition");
+      if(!pool.length){toast("Aucune notion disponible pour ce mode. Choisis les mots ou expressions.");return;}
+      const count=$("languageCount").value;
+      const chosen=items?shuffle(pool):shuffle(pool).slice(0,count==="all"?pool.length:Number(count));
+      startQuiz(chosen,{title:(mode==="typed"?"Traduction libre":"Dictée anglaise")+" · "+chosen.length+" questions",practiceMode:mode,immediate:true});
+    }
+
+    function playListening(rate) {
+      if(quiz?.practiceMode!=="listening"||quiz.locked)return;
+      const session=quiz,index=quiz.index;
+      const unavailable=()=>{
+        if(quiz!==session||quiz.index!==index||quiz.locked)return;
+        $("listeningStatus").textContent="Audio indisponible. Passe en traduction libre pour cette session.";
+        $("audioFallbackBtn").classList.remove("hidden");
+      };
+      $("listeningStatus").textContent="Lecture demandée…";
+      speakText(answerFor(quiz.questions[index].item),toast,{rate,onUnavailable:unavailable,onEnd:()=>{
+        if(quiz===session&&quiz.index===index&&!quiz.locked)$("listeningStatus").textContent="Écoute terminée. Saisis ce que tu as entendu.";
+      }});
+    }
+
     function startExam() {
       if (appState.activeExam && !confirm("Un examen est déjà sauvegardé. Le remplacer par un nouvel examen ? Les réponses déjà comptabilisées restent dans tes statistiques.")) return;
       quiz = newExam(program, "Examen blanc · "+program.exam.total+" questions"+(program.exam.status === "provisional" ? " · provisoire" : ""));
@@ -117,6 +149,7 @@ export function mountApp(entries) {
     }
 
     function renderQuestion() {
+      stopSpeech();
       const q = quiz.questions[quiz.index];
       const item = q.item;
       quiz.locked = false;
@@ -136,14 +169,30 @@ export function mountApp(entries) {
       $("speakBtn").classList.add("hidden");
       $("unknownBtn").disabled = false;
       $("unknownBtn").classList.toggle("hidden",!!quiz.flash);
-      $("optionsContainer").classList.toggle("hidden",!!quiz.flash);
+      $("optionsContainer").classList.toggle("hidden",!!quiz.flash||!!quiz.practiceMode);
       $("flashControls").classList.toggle("hidden",!quiz.flash);
       $("flashRevealBtn").classList.remove("hidden");
       $("flashAnswer").textContent="";
       $("flashAnswer").classList.add("hidden");
       $("flashRatings").classList.add("hidden");
       quiz.revealed=false;
-      document.querySelector(".shortcut-note").classList.toggle("hidden",!!quiz.flash);
+      document.querySelector(".shortcut-note").classList.toggle("hidden",!!quiz.flash||!!quiz.practiceMode);
+      $("languageControls").classList.toggle("hidden",!quiz.practiceMode);
+      $("listeningControls").classList.toggle("hidden",quiz.practiceMode!=="listening");
+      $("typedInput").value="";$("typedInput").disabled=false;$("typedSubmit").disabled=false;
+      $("audioFallbackBtn").classList.add("hidden");
+      $("listenNormalBtn").disabled=false;$("listenSlowBtn").disabled=false;
+      if(quiz.practiceMode){
+        $("optionsContainer").replaceChildren();
+        const listening=quiz.practiceMode==="listening";
+        $("questionText").textContent=listening?"Écoute et retranscris le terme ou l’expression.":questionPrompt(item);
+        $("questionInstruction").textContent=listening?"Dictée anglaise":"Écris la réponse en anglais, sans propositions.";
+        $("pageRef").classList.toggle("hidden",listening);
+        $("listeningStatus").textContent="Appuie sur Écouter pour commencer.";
+        $("questionText").focus({preventScroll:true});
+        return;
+      }
+      $("pageRef").classList.remove("hidden");
       if(quiz.flash){
         $("questionInstruction").textContent="Retrouve la réponse de mémoire, puis révèle-la.";
         $("optionsContainer").replaceChildren();
@@ -198,13 +247,21 @@ export function mountApp(entries) {
       quiz.locked = true;
       const q = quiz.questions[quiz.index];
       const correctAnswer = answerFor(q.item);
-      const correct = selected === correctAnswer;
-      quiz.answers.push({ item: q.item, selected, correct });
-      if(!quiz.flash) updateItemStats(q.item, correct);
+      const rawResponse=selected;
+      const row=quiz.practiceMode?makeLanguageAnswer(q.item,rawResponse,quiz.practiceMode):{item:q.item,selected,correct:selected===correctAnswer};
+      const correct=row.correct;
+      quiz.answers.push(row);
+      if(!quiz.flash&&!quiz.practiceMode) updateItemStats(q.item, correct);
       appState.learning=recordLearningReview(appState,q.item.id,rating||(correct?"good":"again"));
       if (quiz.exam) appState.activeExam = snapshotExam(program,quiz);
       persistProgress();
       $("unknownBtn").disabled = true;
+      if(quiz.practiceMode){
+        stopSpeech();$("typedInput").disabled=true;$("typedSubmit").disabled=true;
+        $("listenNormalBtn").disabled=true;$("listenSlowBtn").disabled=true;
+        $("audioFallbackBtn").classList.add("hidden");
+        $("pageRef").classList.remove("hidden");
+      }
       if (quiz.exam || quiz.flash) {
         nextQuestion();
         return;
@@ -226,6 +283,13 @@ export function mountApp(entries) {
       feedback.className = `feedback ${correct ? "success" : "error"}`;
       feedback.innerHTML = `<div class="feedback-title">${correct ? "Bonne réponse." : "À retenir."}</div><div>Réponse correcte : <span class="feedback-answer"></span></div>`;
       feedback.querySelector(".feedback-answer").textContent = correctAnswer;
+      if(quiz.practiceMode){
+        const assessment=assessLanguage(q.item,rawResponse);
+        feedback.querySelector(".feedback-title").textContent=assessment.kind==="variant"?"Variante acceptée.":assessment.kind==="official"?"Formulation attendue reconnue.":assessment.kind==="empty"?"Réponse non donnée.":"Réponse à revoir.";
+        const detail=document.createElement("p");detail.textContent="Ta réponse : "+(rawResponse??"Je ne sais pas")+(q.item.fr?" · Français : "+q.item.fr:"");feedback.append(detail);
+        const help=document.createElement("p");help.textContent=assessment.kind==="variant"?"Cette variante est admise pour l’entraînement. Apprends aussi la formulation officielle ci-dessus.":assessment.kind==="incorrect"?"Compare les mots et leur ordre avec la formulation du support. Seules les variantes explicitement prévues sont acceptées.":"La casse, les accents et la ponctuation sont neutralisés pour la correction.";
+        feedback.append(help);
+      }
       $("nextBtn").textContent = quiz.index === quiz.questions.length - 1 ? "Voir les résultats" : "Question suivante";
       $("nextBtn").classList.remove("hidden");
       $("speakBtn").classList.remove("hidden");
@@ -259,7 +323,7 @@ export function mountApp(entries) {
       $("resultTitle").textContent = percent >= 80 ? "Très bonne session" : percent >= 60 ? "Bonne base, continue" : "Encore quelques tours et ça va rentrer";
       $("resultMessage").textContent = quiz.exam
         ? (program.exam.status === "provisional" ? "Simulation A5 : barème sur 150, format à confirmer auprès du CESI." : "Barème A4 historique : 100/75/50 bonnes réponses.")
-        : quiz.flash ? "Autoévaluation enregistrée dans le planning de mémorisation, sans modifier tes statistiques QCU." : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
+        : quiz.practiceMode ? "Entraînement linguistique enregistré dans l’historique et le planning, sans modifier tes statistiques QCU." : quiz.flash ? "Autoévaluation enregistrée dans le planning de mémorisation, sans modifier tes statistiques QCU." : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
       if (quiz.exam && total === program.exam.total) {
         const grade = result.grade;
@@ -285,7 +349,7 @@ export function mountApp(entries) {
         const div = document.createElement("div");
         div.className = "mistake-item correction-item";
         const prompt=document.createElement("div");prompt.className="prompt";prompt.textContent=promptFor(row.item);
-        const selected=document.createElement("div");selected.className="correction-selected";selected.textContent="Ta réponse : "+(row.selected ?? "Je ne sais pas");
+        const selected=document.createElement("div");selected.className="correction-selected";selected.textContent="Ta réponse : "+((row.practiceMode?row.typedResponse:row.selected) ?? "Je ne sais pas");
         const answer=document.createElement("div");answer.className="answer";answer.textContent="Réponse correcte : "+answerFor(row.item);
         const source=document.createElement("div");source.className="library-meta";source.textContent=(row.correct?"Correct":"À revoir")+" · "+TYPE_LABELS[row.item.type]+" · p. "+pageLabel(row.item);
         div.append(prompt,selected,answer,source);
@@ -370,7 +434,7 @@ export function mountApp(entries) {
           const item=DATA.find(x=>x.id===answer.id);
           if(!item)continue;
           const p=document.createElement("p");
-          p.textContent=(answer.selected===item.answer?"Correct":"À revoir")+" · "+promptFor(item)+" — Ta réponse : "+(answer.selected??"Je ne sais pas")+" — Attendu : "+item.answer;
+          p.textContent=(answer.selected===item.answer?"Correct":"À revoir")+" · "+promptFor(item)+" — Ta réponse : "+((answer.practiceMode?answer.typedResponse:answer.selected)??"Je ne sais pas")+" — Attendu : "+item.answer;
           detail.append(p);
         }
         list.append(detail);
@@ -544,6 +608,24 @@ export function mountApp(entries) {
       const heading=$({home:"homeHeading",learning:"learningHeading",modes:"modesHeading",data:"dataHeading"}[section]);
       heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start",behavior:"instant"});
     });
+    $("typedStartBtn").addEventListener("click",()=>startLanguage("typed"));
+    $("listeningStartBtn").addEventListener("click",()=>startLanguage("listening"));
+    $("typedForm").addEventListener("submit",event=>{
+      event.preventDefault();
+      if(!quiz?.practiceMode||quiz.locked)return;
+      const value=$("typedInput").value.trim();
+      if(!value){$("typedInput").focus();return;}
+      answerCurrent(value);
+    });
+    $("listenNormalBtn").addEventListener("click",()=>playListening(.9));
+    $("listenSlowBtn").addEventListener("click",()=>playListening(.65));
+    $("audioFallbackBtn").addEventListener("click",()=>{
+      if(quiz?.practiceMode!=="listening"||quiz.locked)return;
+      const remaining=quiz.questions.slice(quiz.index).map(q=>q.item);
+      stopSpeech();
+      if(quiz.answers.length&&!confirm("Passer en traduction libre ? Les révisions déjà effectuées restent enregistrées, mais la session de dictée inachevée ne sera pas ajoutée à l’historique."))return;
+      startLanguage("typed",remaining);
+    });
     $("smartStartBtn").addEventListener("click", startSmart);
     $("dailyStartBtn").addEventListener("click",startDaily);
     $("flashStartBtn").addEventListener("click",startFlashcards);
@@ -577,7 +659,7 @@ export function mountApp(entries) {
       const current = quiz?.questions[quiz.index]?.item;
       if (current) speak(answerFor(current));
     });
-    $("retryMistakesBtn").addEventListener("click", () => startMistakes(quiz?.finalMistakes || getMistakeItems()));
+    $("retryMistakesBtn").addEventListener("click", () => {if(quiz?.practiceMode)startLanguage(quiz.practiceMode,quiz.finalMistakes);else startMistakes(quiz?.finalMistakes || getMistakeItems());});
     $("restartBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resultHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resetBtn").addEventListener("click", resetProgress);
@@ -606,11 +688,11 @@ export function mountApp(entries) {
 
     document.addEventListener("keydown", (event) => {
       if (!$("quizView").classList.contains("hidden") && quiz && !quiz.flash) {
-        if (["1", "2", "3", "4"].includes(event.key) && !quiz.locked) {
+        if (!quiz.practiceMode && ["1", "2", "3", "4"].includes(event.key) && !quiz.locked) {
           const btn = document.querySelectorAll(".option-btn")[Number(event.key) - 1];
           btn?.click();
         }
-        if (event.key === "Enter" && !$("nextBtn").classList.contains("hidden")) {
+        if (event.key === "Enter" && !$("nextBtn").classList.contains("hidden") && !(quiz.practiceMode && event.target.closest("button:not(#nextBtn)"))) {
           event.preventDefault();
           $("nextBtn").click();
         }
@@ -626,6 +708,7 @@ export function mountApp(entries) {
 
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
+      $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";
       renderProgram();
       $("previousBackupBtn").disabled=!repository.previousBackup();
       $("importBackupBtn").disabled=repository.getStatus()==="fallback";
