@@ -1,6 +1,7 @@
 import { defaultState, storageKeyFor } from "./storage.js";
 import { restoreExam } from "../core/exam-engine.js";
 import { validateLearning } from "../core/learning-engine.js";
+import { validLanguageHistoryRow } from "../core/language-engine.js";
 export const PROGRESS_DB = "maalsi-english-progress";
 export const BACKUP_SCHEMA = "maalsi-english-backup";
 function cloneProgress(value) { return JSON.parse(JSON.stringify(value)); }
@@ -40,6 +41,9 @@ export function validateProgress(program,state) {
       for(const row of session.rows) {
         const item=items.get(row?.id);
         if(!item||ids.has(row.id)||(row.selected!==null&&!program.data.some(x=>x.type===item.type&&x.answer===row.selected))) throw Error("Réponse historique invalide");
+        if(row.practiceMode!==undefined||row.typedResponse!==undefined){
+          if(session.exam||!validLanguageHistoryRow(item,row))throw Error("Réponse libre historique invalide");
+        }
         ids.add(row.id);if(row.selected===item.answer)score++;
       }
       if(score!==session.score||session.exam&&session.total!==program.exam.total) throw Error("Score historique invalide");
@@ -62,7 +66,7 @@ export function validateProgressBackup(programs,value) {
 }
 export function makeSessionRecord(quiz,result,now=new Date().toISOString()) {
   return {id:quiz.sessionId,title:quiz.title,exam:quiz.exam,finishedAt:now,total:result.total,score:result.score,
-    rows:result.rows.map(row=>({id:row.item.id,selected:row.selected}))};
+    rows:result.rows.map(row=>({id:row.item.id,selected:row.selected,...(row.practiceMode?{practiceMode:row.practiceMode,typedResponse:row.typedResponse}:{})}))};
 }
 export function newSessionId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
