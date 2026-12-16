@@ -7,7 +7,7 @@ export function loadState(storage, key = STORAGE_KEY) {
   } catch { return defaultState(); }
 }
 export function saveState(appState, storage, key = STORAGE_KEY) {
-  try { (storage ?? globalThis.localStorage).setItem(key, JSON.stringify(appState)); } catch {}
+  try { (storage ?? globalThis.localStorage).setItem(key, JSON.stringify(appState)); return true; } catch { return false; }
 }
 
 export const PROGRAM_PREF_KEY = "maalsi-english-selected-program-v1";
