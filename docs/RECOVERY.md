@@ -1,0 +1,13 @@
+# Sauvegarde et restauration
+
+## Code 2026
+Référence immuable par contenu : commit 7558841368f79a7e31bcef267627a3c087abaa32.
+Branche de conservation : archive/maalsi-a4-2026. Ne pas y pousser de modification. Blob index.html : dcaecb7b1c2afdaa3946efb275c8a697618d95e4 ; .nojekyll : e69de29bb2d1d6434b8b29ae775ad8c2e48c5391.
+
+Pour consulter la version, cloner le dépôt puis git switch --detach 7558841368f79a7e31bcef267627a3c087abaa32. Pour restaurer en production, créer une branche de restauration à partir de main, rétablir les fichiers nécessaires depuis le SHA de référence, ouvrir une PR et vérifier CI et Pages. Pas de force-push. Une release/tag v1.0.0 reste à créer si l'outil disponible le permet.
+
+## Progression personnelle
+Git ne sauvegarde pas le localStorage de l'utilisateur. Conserver l'origine actuelle et ne pas réinitialiser ni effacer les données du navigateur. Avant refonte du stockage, effectuer une sauvegarde locale de la valeur maalsi-english-qcm-v1 (DevTools > Application > Local Storage sur le site existant) ; ne pas publier cette valeur dans le dépôt. LOT-06 ajoutera export/import et migration testée. L'archive de code ne prouve pas une sauvegarde de la progression individuelle.
+
+## Retour arrière
+Si une migration échoue, conserver l'ancien état intact, signaler l'échec, ne pas supprimer la clé historique. Si le déploiement échoue, restaurer le dernier état validé via PR et vérifier l'URL.
