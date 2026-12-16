@@ -1,5 +1,6 @@
 import { defaultState, storageKeyFor } from "./storage.js";
 import { restoreExam } from "../core/exam-engine.js";
+import { validateLearning } from "../core/learning-engine.js";
 export const PROGRESS_DB = "maalsi-english-progress";
 export const BACKUP_SCHEMA = "maalsi-english-backup";
 function cloneProgress(value) { return JSON.parse(JSON.stringify(value)); }
@@ -24,6 +25,7 @@ export function validateProgress(program,state) {
     if(!items.has(id)||!plainProgress(s)||!intProgress(s.attempts)||!intProgress(s.correct,0,s.attempts)||
       typeof s.lastWrong!=="boolean"||(s.streak!==undefined&&!intProgress(s.streak,0,s.correct))) throw Error("Statistique invalide : "+id);
   }
+  if(state.learning!==undefined)validateLearning(program,state.learning);
   if(state.activeExam!==undefined && !restoreExam(program,state.activeExam)) throw Error("Examen actif incompatible");
   if(state.history!==undefined) {
     if(!Array.isArray(state.history)) throw Error("Historique invalide");

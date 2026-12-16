@@ -61,6 +61,28 @@
         <div class="stat-card"><div class="stat-label">Précision globale</div><div class="stat-value" id="accuracyStat">—</div><div class="stat-foot">Toutes les tentatives</div></div>
       </div>
 
+      <section class="learning-panel" aria-label="Plan de révision">
+        <h2>Mon plan de révision</h2>
+        <div class="learning-grid">
+          <div><span>À réviser</span><strong id="learningDue">0</strong></div>
+          <div><span>Nouvelles notions</span><strong id="learningNew">0</strong></div>
+          <div><span>Stables à 7 jours ou plus</span><strong id="learningRetained">0</strong></div>
+          <div><span>Révisées aujourd’hui</span><strong id="learningToday">0/15</strong></div>
+        </div>
+        <div class="learning-goal">
+          <label for="reviewGoal">Objectif quotidien</label>
+          <select id="reviewGoal"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option><option>50</option></select>
+          <progress id="dailyProgress" max="15" value="0" aria-label="Progression de l’objectif quotidien"></progress>
+          <button class="primary-btn" id="dailyStartBtn">Réviser aujourd’hui</button>
+        </div>
+        <p id="learningNext"></p>
+        <p>Les échéances suivent tes rappels réels. Les notions déjà vues sans date sont à replanifier.</p>
+        <div class="learning-goal">
+          <label for="flashScope">Flashcards</label>
+          <select id="flashScope"><option value="due">Échéances et nouveautés</option><option value="all">Toutes les notions</option></select>
+          <button class="secondary-btn" id="flashStartBtn">Commencer les flashcards</button>
+        </div>
+      </section>
       <div class="section-title"><div><h2>Choisis ton mode</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
       <div class="mode-grid">
         <button class="mode-card" id="smartModeBtn">
@@ -152,6 +174,17 @@
           <div class="question-label" id="questionInstruction">Choisis la traduction anglaise</div>
           <div class="question-text" id="questionText"></div>
           <div class="options" id="optionsContainer"></div>
+          <div id="flashControls" class="flash-controls hidden">
+            <button class="primary-btn" id="flashRevealBtn">Révéler la réponse</button>
+            <div class="flash-answer hidden" id="flashAnswer" aria-live="polite"></div>
+            <div id="flashRatings" class="flash-ratings hidden">
+              <p>As-tu retrouvé la réponse avant de la révéler ?</p>
+              <button class="secondary-btn" data-rating="again">Oublié · 10 min</button>
+              <button class="secondary-btn" data-rating="hard">Difficile</button>
+              <button class="secondary-btn" data-rating="good">Bien</button>
+              <button class="secondary-btn" data-rating="easy">Facile</button>
+            </div>
+          </div>
           <div class="feedback hidden" id="feedbackBox"></div>
           <div class="quiz-footer">
             <button class="secondary-btn" id="unknownBtn">Je ne sais pas</button>

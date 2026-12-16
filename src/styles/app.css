@@ -339,3 +339,20 @@
     .history-details summary { cursor:pointer; font-weight:700; }
     .history-item { padding:12px 0; border-bottom:1px solid var(--line); }
     .history-item p { overflow-wrap:anywhere; }
+
+    /* LOT-05 : apprentissage espacé */
+    .learning-panel { margin:24px 0; padding:16px; border:1px solid var(--line); background:var(--surface); border-radius:12px; }
+    .learning-panel h2 { margin:0 0 12px; font-size:1.15rem; }
+    .learning-panel p { color:var(--muted); line-height:1.5; }
+    .learning-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .learning-grid div { background:var(--surface-2); padding:12px; border-radius:8px; }
+    .learning-grid span { display:block; font-size:.8rem; color:var(--muted); }
+    .learning-grid strong { font-size:1.4rem; display:block; margin-top:5px; }
+    .learning-goal { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; }
+    .learning-goal select { width:auto; max-width:100%; }
+    .learning-goal progress { max-width:100%; accent-color:var(--primary); }
+    .flash-controls { margin-top:20px; }
+    .flash-answer { padding:18px; border:1px solid var(--line); border-radius:8px; font-size:1.2rem; font-weight:700; overflow-wrap:anywhere; }
+    .flash-ratings { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .flash-ratings p { width:100%; }
+    @media(max-width:640px){.learning-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
