@@ -437,3 +437,13 @@
       .flash-ratings button { flex:1 1 120px; }
     }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+
+    /* LOT-08 : rappel actif et écoute */
+    .language-controls { margin-top:20px; }
+    .typed-form { display:grid;gap:12px; }
+    .typed-form textarea { width:100%; min-width:0; resize:vertical; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px; }
+    .typed-form button { justify-self:start; }
+    .listening-controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .listening-controls p { width:100%; color:var(--muted); }
+    .feedback p { overflow-wrap:anywhere; }
+    @media(max-width:640px){.typed-form button { width:100%; }}
