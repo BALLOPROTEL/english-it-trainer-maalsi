@@ -14,7 +14,7 @@
         <div class="brand-mark">IT</div>
         <div>
           <div class="brand-title">English IT Trainer</div>
-          <div class="brand-subtitle">MAALSI A4 · 126 entrées</div>
+          <div class="brand-subtitle" id="programSubtitle">MAALSI A4 · 126 entrées</div>
         </div>
       </div>
       <div class="top-actions">
@@ -25,13 +25,17 @@
   </header>
 
   <main>
+    <div class="program-switch" id="programSwitch">
+      <label for="programSelect">Programme de révision</label>
+      <select id="programSelect" aria-label="Programme de révision"></select>
+    </div>
     <section id="homeView" class="view">
       <div class="hero">
         <div class="hero-grid">
           <div>
             <span class="eyebrow">Préparation ciblée · Anglais métier</span>
             <h1>Apprends tout le support comme au vrai QCM.</h1>
-            <p>50 mots, 51 expressions listées et 25 définitions issus du document de l’école. Les réponses proposées respectent le format annoncé : une question et quatre choix.</p>
+            <p id="programIntro">50 mots, 51 expressions listées et 25 définitions issus du document de l’école. Les réponses proposées respectent le format annoncé : une question et quatre choix.</p>
             <div class="hero-actions">
               <button class="primary-btn" id="smartStartBtn">Révision intelligente</button>
               <button class="secondary-btn" id="examStartBtn">Lancer l’examen blanc</button>
@@ -39,8 +43,8 @@
           </div>
           <aside class="date-card">
             <span>Test reporté au</span>
-            <strong>17 juillet</strong>
-            <span>Vendredi matin · <b id="countdownText"></b></span>
+            <strong id="examDateLabel">17 juillet</strong>
+            <span><span id="examDateNote">Vendredi matin</span> · <b id="countdownText"></b></span>
           </aside>
         </div>
       </div>
@@ -67,12 +71,12 @@
           <div class="mode-meta" id="mistakeModeMeta">Aucune erreur</div>
         </button>
         <button class="mode-card" id="examModeBtn">
-          <div><div class="mode-icon">A</div><h3>Examen blanc</h3><p>125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
-          <div class="mode-meta">Format complet</div>
+          <div><div class="mode-icon">A</div><h3>Examen blanc</h3><p id="examModeDescription">125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
+          <div class="mode-meta" id="examModeMeta">Format complet</div>
         </button>
         <button class="mode-card" id="libraryBtn">
           <div><div class="mode-icon">≡</div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
-          <div class="mode-meta">Consulter les 126 entrées</div>
+          <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
         </button>
       </div>
 
@@ -86,6 +90,7 @@
               <option value="word">50 mots métier</option>
               <option value="expression">50 expressions métier</option>
               <option value="definition">25 définitions expert</option>
+              <option value="new" id="newCategory" hidden disabled>Nouvelles définitions</option>
             </select>
           </div>
           <div>
@@ -106,7 +111,7 @@
         </div>
       </div>
 
-      <p class="footer-note">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
+      <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
     </section>
 
     <section id="quizView" class="view hidden">
@@ -174,6 +179,7 @@
           <button class="tab" data-filter="word">Mots</button>
           <button class="tab" data-filter="expression">Expressions</button>
           <button class="tab" data-filter="definition">Définitions</button>
+          <button class="tab hidden" data-filter="new" id="newLibraryTab">Nouveautés A5</button>
         </div>
       </div>
       <div class="library-list" id="libraryList"></div>

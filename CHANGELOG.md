@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-02
+## Unreleased — V2.0 / LOT-03
+- Sélecteur A4/A5, bibliothèque et révisions propres au programme, filtre 25 nouveautés.
+- Stockage A4 historique inchangé, nouvelle clé A5 et préférence de programme indépendante.
+- Paramètres d'examen et barèmes par programme ; simulation A5 provisoire.
+- Tests unitaires et Chromium de bascule, persistance et isolation.
+
+## LOT-02
 - Catalogue A5 complet (151 notions), 50 définitions bilingues, références de pages et 25 nouveautés.
 - Contrôle SHA-256 de l'extraction PDF, parité avec le catalogue A4, paramètres d'examen provisoires.
 - Aucun changement de l'interface, de la livraison autonome ni de la progression A4.

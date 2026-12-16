@@ -1,18 +1,23 @@
-import { shuffle, answerFor, promptFor, buildQuestions, itemDifficulty, gradeFor } from "../core/quiz-engine.js";
-import { defaultState, loadState, saveState } from "../services/storage.js";
+import { shuffle, answerFor, promptFor, buildQuestions, itemDifficulty } from "../core/quiz-engine.js";
+import { preparePrograms, filterProgramItems, sampleProgramExam, gradeForProgram, pageLabel } from "../core/program-engine.js";
+import { defaultState, loadState, saveState, storageKeyFor, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText } from "../services/speech.js";
 
-export function mountApp(DATA) {
+export function mountApp(entries) {
+    const programs = preparePrograms(entries);
+    let program = loadSelectedProgram(programs);
+    let DATA = program.data;
     const TYPE_LABELS = { word: "Mot métier", expression: "Expression métier", definition: "Définition expert" };
     const $ = (id) => document.getElementById(id);
     const views = ["homeView", "quizView", "resultView", "libraryView"];
-    let appState = loadState();
+    let appState = loadState(undefined, storageKeyFor(program.id));
     let quiz = null;
     let libraryFilter = "all";
     let toastTimer = null;
 
     function showView(id) {
       views.forEach(v => $(v).classList.toggle("hidden", v !== id));
+      $("programSelect").disabled = id === "quizView";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -41,7 +46,7 @@ export function mountApp(DATA) {
     }
 
     function startExam() {
-      startQuiz(shuffle(DATA).slice(0, 125), { title: "Examen blanc · 125 questions", immediate: false, exam: true });
+      startQuiz(sampleProgramExam(program), { title: `Examen blanc · ${program.exam.total} questions${program.exam.status === "provisional" ? " · provisoire" : ""}`, immediate: false, exam: true });
     }
 
     function getMistakeItems() {
@@ -60,7 +65,7 @@ export function mountApp(DATA) {
       $("quizCounter").textContent = `Question ${quiz.index + 1} sur ${quiz.questions.length}`;
       $("progressFill").style.width = `${(quiz.index / quiz.questions.length) * 100}%`;
       $("questionBadge").textContent = TYPE_LABELS[item.type];
-      $("pageRef").textContent = `Source : p. ${item.page}`;
+      $("pageRef").textContent = `Source : p. ${pageLabel(item)}`;
       $("questionInstruction").textContent = item.type === "definition" ? "Quel terme anglais correspond à cette définition ?" : "Choisis la traduction anglaise";
       $("questionText").textContent = promptFor(item);
       $("questionText").classList.toggle("definition", item.type === "definition");
@@ -95,7 +100,7 @@ export function mountApp(DATA) {
         s.streak = 0;
       }
       appState.stats[item.id] = s;
-      saveState(appState);
+      saveState(appState, undefined, storageKeyFor(program.id));
     }
 
     function answerCurrent(selected, clickedBtn = null) {
@@ -109,7 +114,8 @@ export function mountApp(DATA) {
       $("unknownBtn").disabled = true;
 
       if (!quiz.immediate) {
-        setTimeout(nextQuestion, 170);
+        const currentQuiz = quiz;
+        setTimeout(() => { if (quiz === currentQuiz) nextQuestion(); }, 170);
         return;
       }
 
@@ -143,20 +149,20 @@ export function mountApp(DATA) {
       const score = quiz.answers.filter(a => a.correct).length;
       const total = quiz.questions.length;
       const percent = Math.round((score / total) * 100);
-      if (quiz.exam && total === 125 && (!appState.bestExam || score > appState.bestExam)) {
+      if (quiz.exam && total === program.exam.total && (!appState.bestExam || score > appState.bestExam)) {
         appState.bestExam = score;
-        saveState(appState);
+        saveState(appState, undefined, storageKeyFor(program.id));
       }
 
       $("resultScore").textContent = `${score}/${total}`;
       $("resultPercent").textContent = `${percent} %`;
       $("resultTitle").textContent = percent >= 80 ? "Très bonne session" : percent >= 60 ? "Bonne base, continue" : "Encore quelques tours et ça va rentrer";
       $("resultMessage").textContent = quiz.exam
-        ? "Le barème A à D est calculé exactement sur les seuils indiqués dans le document de l’école."
+        ? (program.exam.status === "provisional" ? "Simulation A5 : barème sur 150, format à confirmer auprès du CESI." : "Barème A4 historique : 100/75/50 bonnes réponses.")
         : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
-      if (quiz.exam && total === 125) {
-        const grade = gradeFor(score);
+      if (quiz.exam && total === program.exam.total) {
+        const grade = gradeForProgram(program, score);
         $("resultGrade").textContent = `Note ${grade}`;
         $("resultGrade").classList.remove("hidden");
       } else {
@@ -214,8 +220,8 @@ export function mountApp(DATA) {
         return s && s.correct >= 2 && s.correct / s.attempts >= .75;
       }).length;
       const mistakes = getMistakeItems().length;
-      $("masteredStat").textContent = `${mastered}/126`;
-      $("bestStat").textContent = appState.bestExam == null ? "—" : `${appState.bestExam}/125`;
+      $("masteredStat").textContent = `${mastered}/${program.counts.total}`;
+      $("bestStat").textContent = appState.bestExam == null ? "—" : `${appState.bestExam}/${program.exam.total}`;
       $("mistakesStat").textContent = mistakes;
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
@@ -223,18 +229,26 @@ export function mountApp(DATA) {
     }
 
     function renderCountdown() {
+      if (!program.exam.date) {
+        $("examDateLabel").textContent = "Date à confirmer";
+        $("examDateNote").textContent = "Consignes du pilote";
+        $("countdownText").textContent = "Non renseignée";
+        return;
+      }
+      $("examDateLabel").textContent = program.exam.dateLabel || program.exam.date;
+      $("examDateNote").textContent = program.exam.dateNote || "";
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const target = new Date(2026, 6, 17);
+      const [year,month,day] = program.exam.date.split("-").map(Number);
+      const target = new Date(year, month - 1, day);
       const days = Math.ceil((target - today) / 86400000);
       $("countdownText").textContent = days > 1 ? `J-${days}` : days === 1 ? "demain" : days === 0 ? "aujourd’hui" : "date passée";
     }
 
     function renderLibrary() {
       const query = $("librarySearch").value.trim().toLowerCase();
-      const items = DATA.filter(item => {
-        if (libraryFilter !== "all" && item.type !== libraryFilter) return false;
-        const haystack = [item.fr, item.frTerm, item.answer, item.definition].filter(Boolean).join(" ").toLowerCase();
+      const items = filterProgramItems(program, libraryFilter).filter(item => {
+        const haystack = [item.fr, item.frTerm, item.answer, item.definition, item.definitionFr].filter(Boolean).join(" ").toLowerCase();
         return !query || haystack.includes(query);
       });
       const list = $("libraryList");
@@ -248,9 +262,15 @@ export function mountApp(DATA) {
         div.className = "library-item";
         const heading = item.type === "definition" ? item.definition : item.fr;
         const secondary = item.type === "definition" ? `${item.answer} · ${item.frTerm}` : item.answer;
-        div.innerHTML = `<div><h3></h3><div class="library-answer"></div><div class="library-meta">${TYPE_LABELS[item.type]} · page ${item.page}</div></div><button class="icon-btn" title="Écouter la réponse">▶</button>`;
+        div.innerHTML = `<div><h3></h3><div class="library-answer"></div><div class="library-meta">${TYPE_LABELS[item.type]} · page ${pageLabel(item)}</div></div><button class="icon-btn" title="Écouter la réponse">▶</button>`;
         div.querySelector("h3").textContent = heading;
         div.querySelector(".library-answer").textContent = secondary;
+        if (item.definitionFr) {
+          const detail = document.createElement("p");
+          detail.className = "library-definition-fr";
+          detail.textContent = item.definitionFr;
+          div.querySelector(".library-answer").after(detail);
+        }
         div.querySelector("button").addEventListener("click", () => speak(item.answer));
         list.appendChild(div);
       });
@@ -269,13 +289,65 @@ export function mountApp(DATA) {
     }
 
     function resetProgress() {
-      if (!confirm("Effacer toute ta progression et ton meilleur score ?")) return;
+      if (!confirm(`Effacer la progression et le meilleur score de ${program.title} uniquement ?`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
-      saveState(appState);
+      saveState(appState, undefined, storageKeyFor(program.id));
       updateDashboard();
-      toast("Progression réinitialisée.");
+      toast(`Progression ${program.title} réinitialisée.`);
     }
+
+    function renderProgram() {
+      const c = program.counts;
+      const isProvisional = program.exam.status === "provisional";
+      const news = (program.newDefinitionIds || []).length;
+      document.title = "English IT Trainer - " + program.title;
+      $("programSelect").value = program.id;
+      $("programSubtitle").textContent = `${program.title} · ${c.total} entrées`;
+      $("programIntro").textContent = `${c.word} mots, ${c.expression} expressions listées et ${c.definition} définitions issus du support. Une question, quatre choix, une seule bonne réponse.`;
+      $("examModeDescription").textContent = `${program.exam.total} questions, sans correction immédiate, avec note A à D.${isProvisional ? " Format provisoire." : ""}`;
+      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format historique";
+      $("libraryModeMeta").textContent = `Consulter les ${c.total} entrées`;
+      for (const [type,label] of [["word","mots métier"],["expression","expressions métier"],["definition","définitions expert"]]) {
+        $("categorySelect").querySelector(`option[value="${type}"]`).textContent = `${c[type]} ${label}`;
+      }
+      $("newCategory").hidden = !news;
+      $("newCategory").disabled = !news;
+      $("newCategory").textContent = `${news} nouvelles définitions`;
+      $("newLibraryTab").classList.toggle("hidden", !news);
+      $("programNote").textContent = isProvisional
+        ? `Le catalogue contient ${c.total} notions. Examen blanc provisoire sur ${program.exam.total} questions : le support mentionne 25 et 50 définitions ; format à confirmer auprès du pilote CESI.`
+        : `Le support annonce 50 expressions, mais ${c.expression} lignes sont listées. Les ${c.total} entrées sont conservées ; examen blanc historique sur ${program.exam.total} questions.`;
+      renderCountdown();
+      applyTheme();
+      updateDashboard();
+    }
+
+    function selectProgram(id) {
+      const next = programs.find(p=>p.id===id);
+      if (!next || next===program || !$("quizView").classList.contains("hidden")) { $("programSelect").value=program.id; return; }
+      const inLibrary = !$("libraryView").classList.contains("hidden");
+      quiz = null;
+      program = next;
+      DATA = program.data;
+      appState = loadState(undefined, storageKeyFor(program.id));
+      saveSelectedProgram(program.id);
+      libraryFilter = "all";
+      $("librarySearch").value = "";
+      $("categorySelect").value = "all";
+      document.querySelectorAll(".tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.filter==="all"));
+      renderProgram();
+      if (inLibrary) renderLibrary();
+      else showView("homeView");
+    }
+
+    for (const p of programs) {
+      const option = document.createElement("option");
+      option.value = p.id;
+      option.textContent = p.title;
+      $("programSelect").appendChild(option);
+    }
+    $("programSelect").addEventListener("change", event=>selectProgram(event.target.value));
 
     $("smartStartBtn").addEventListener("click", startSmart);
     $("smartModeBtn").addEventListener("click", startSmart);
@@ -285,7 +357,7 @@ export function mountApp(DATA) {
     $("customStartBtn").addEventListener("click", () => {
       const category = $("categorySelect").value;
       const countValue = $("countSelect").value;
-      let pool = category === "all" ? [...DATA] : DATA.filter(i => i.type === category);
+      let pool = filterProgramItems(program, category);
       pool = shuffle(pool);
       const count = countValue === "all" ? pool.length : Math.min(Number(countValue), pool.length);
       startQuiz(pool.slice(0, count), {
@@ -295,7 +367,7 @@ export function mountApp(DATA) {
     });
     $("libraryBtn").addEventListener("click", () => { showView("libraryView"); renderLibrary(); });
     $("libraryHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
-    $("homeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
+    $("homeBtn").addEventListener("click", () => { if (!$("quizView").classList.contains("hidden")) { quitQuiz(); return; } quiz = null; updateDashboard(); showView("homeView"); });
     $("quitQuizBtn").addEventListener("click", quitQuiz);
     $("unknownBtn").addEventListener("click", () => answerCurrent(null));
     $("nextBtn").addEventListener("click", nextQuestion);
@@ -309,7 +381,7 @@ export function mountApp(DATA) {
     $("resetBtn").addEventListener("click", resetProgress);
     $("themeBtn").addEventListener("click", () => {
       appState.theme = appState.theme === "dark" ? "light" : "dark";
-      saveState(appState);
+      saveState(appState, undefined, storageKeyFor(program.id));
       applyTheme();
     });
     $("librarySearch").addEventListener("input", renderLibrary);
@@ -334,7 +406,5 @@ export function mountApp(DATA) {
       }
     });
 
-    applyTheme();
-    renderCountdown();
-    updateDashboard();
+    renderProgram();
 }

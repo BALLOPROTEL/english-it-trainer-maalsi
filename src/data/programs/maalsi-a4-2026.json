@@ -1,0 +1,28 @@
+{
+  "id": "maalsi-a4-2026",
+  "year": 2026,
+  "level": "A4",
+  "title": "MAALSI A4 — 2026",
+  "catalogue": "../catalogue/maalsi-a4-2026.json",
+  "counts": {
+    "word": 50,
+    "expression": 51,
+    "definition": 25,
+    "total": 126
+  },
+  "exam": {
+    "status": "legacy",
+    "date": "2026-07-17",
+    "dateLabel": "17 juillet 2026",
+    "dateNote": "Vendredi matin",
+    "sampling": "legacy-random",
+    "total": 125,
+    "grades": {
+      "A": 100,
+      "B": 75,
+      "C": 50,
+      "D": 0
+    }
+  },
+  "newDefinitionIds": []
+}
