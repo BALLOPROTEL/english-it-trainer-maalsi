@@ -39,6 +39,7 @@
             <div class="hero-actions">
               <button class="primary-btn" id="smartStartBtn">Révision intelligente</button>
               <button class="secondary-btn" id="examStartBtn">Lancer l’examen blanc</button>
+              <button class="secondary-btn hidden" id="resumeExamBtn">Reprendre l’examen</button>
             </div>
           </div>
           <aside class="date-card">
@@ -73,6 +74,10 @@
         <button class="mode-card" id="examModeBtn">
           <div><div class="mode-icon">A</div><h3>Examen blanc</h3><p id="examModeDescription">125 questions tirées du support, sans correction immédiate, avec note A à D.</p></div>
           <div class="mode-meta" id="examModeMeta">Format complet</div>
+        </button>
+        <button class="mode-card" id="exhaustiveModeBtn">
+          <div><div class="mode-icon">∞</div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>
+          <div class="mode-meta" id="exhaustiveModeMeta"></div>
         </button>
         <button class="mode-card" id="libraryBtn">
           <div><div class="mode-icon">≡</div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
@@ -159,6 +164,10 @@
           <div class="section-title"><div><h2>Réponses à revoir</h2><p>La bonne réponse est affichée sous chaque question.</p></div></div>
           <div class="mistake-list" id="resultMistakes"></div>
         </div>
+        <details id="allCorrectionsDetails" class="corrections-details">
+          <summary id="allCorrectionsSummary">Consulter toutes les réponses</summary>
+          <div class="mistake-list" id="allCorrections"></div>
+        </details>
         <div class="result-actions">
           <button class="primary-btn" id="retryMistakesBtn">Rejouer mes erreurs</button>
           <button class="secondary-btn" id="restartBtn">Nouvelle session</button>

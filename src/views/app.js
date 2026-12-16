@@ -1,7 +1,8 @@
-import { shuffle, answerFor, promptFor, buildQuestions, itemDifficulty } from "../core/quiz-engine.js";
-import { preparePrograms, filterProgramItems, sampleProgramExam, gradeForProgram, pageLabel } from "../core/program-engine.js";
+import { shuffle, answerFor, promptFor, questionPrompt, buildQuestions, itemDifficulty } from "../core/quiz-engine.js";
+import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-engine.js";
 import { defaultState, loadState, saveState, storageKeyFor, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText } from "../services/speech.js";
+import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 
 export function mountApp(entries) {
     const programs = preparePrograms(entries);
@@ -21,6 +22,12 @@ export function mountApp(entries) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function persistProgress() {
+      const ok=saveState(appState, undefined, storageKeyFor(program.id));
+      if(!ok) toast("Stockage indisponible : la progression ne peut pas être sauvegardée sur cet appareil.");
+      return ok;
+    }
+
     function startQuiz(items, options = {}) {
       if (!items.length) {
         toast("Aucune question disponible dans ce mode pour le moment.");
@@ -35,9 +42,15 @@ export function mountApp(entries) {
         answers: [],
         locked: false
       };
+      openQuiz();
+    }
+
+    function openQuiz() {
       $("quizModeTitle").textContent = quiz.title;
+      $("quitQuizBtn").textContent = quiz.exam ? "Mettre en pause" : "Quitter";
       showView("quizView");
-      renderQuestion();
+      if (quiz.answers.length === quiz.questions.length) finishQuiz();
+      else renderQuestion();
     }
 
     function startSmart() {
@@ -46,7 +59,18 @@ export function mountApp(entries) {
     }
 
     function startExam() {
-      startQuiz(sampleProgramExam(program), { title: `Examen blanc · ${program.exam.total} questions${program.exam.status === "provisional" ? " · provisoire" : ""}`, immediate: false, exam: true });
+      if (appState.activeExam && !confirm("Un examen est déjà sauvegardé. Le remplacer par un nouvel examen ? Les réponses déjà comptabilisées restent dans tes statistiques.")) return;
+      quiz = newExam(program, "Examen blanc · "+program.exam.total+" questions"+(program.exam.status === "provisional" ? " · provisoire" : ""));
+      appState.activeExam = snapshotExam(program,quiz);
+      persistProgress();
+      openQuiz();
+    }
+
+    function resumeExam() {
+      const resumed = restoreExam(program,appState.activeExam);
+      if(!resumed) { toast("La session sauvegardée est incompatible. Tu peux lancer un nouvel examen."); return; }
+      quiz=resumed;
+      openQuiz();
     }
 
     function getMistakeItems() {
@@ -67,7 +91,7 @@ export function mountApp(entries) {
       $("questionBadge").textContent = TYPE_LABELS[item.type];
       $("pageRef").textContent = `Source : p. ${pageLabel(item)}`;
       $("questionInstruction").textContent = item.type === "definition" ? "Quel terme anglais correspond à cette définition ?" : "Choisis la traduction anglaise";
-      $("questionText").textContent = promptFor(item);
+      $("questionText").textContent = questionPrompt(item);
       $("questionText").classList.toggle("definition", item.type === "definition");
       $("feedbackBox").className = "feedback hidden";
       $("feedbackBox").innerHTML = "";
@@ -100,7 +124,6 @@ export function mountApp(entries) {
         s.streak = 0;
       }
       appState.stats[item.id] = s;
-      saveState(appState, undefined, storageKeyFor(program.id));
     }
 
     function answerCurrent(selected, clickedBtn = null) {
@@ -111,7 +134,13 @@ export function mountApp(entries) {
       const correct = selected === correctAnswer;
       quiz.answers.push({ item: q.item, selected, correct });
       updateItemStats(q.item, correct);
+      if (quiz.exam) appState.activeExam = snapshotExam(program,quiz);
+      persistProgress();
       $("unknownBtn").disabled = true;
+      if (quiz.exam) {
+        nextQuestion();
+        return;
+      }
 
       if (!quiz.immediate) {
         const currentQuiz = quiz;
@@ -135,7 +164,7 @@ export function mountApp(entries) {
     }
 
     function nextQuestion() {
-      if (!quiz) return;
+      if (!quiz || !quiz.locked) return;
       if (quiz.index < quiz.questions.length - 1) {
         quiz.index += 1;
         renderQuestion();
@@ -146,12 +175,12 @@ export function mountApp(entries) {
 
     function finishQuiz() {
       $("progressFill").style.width = "100%";
-      const score = quiz.answers.filter(a => a.correct).length;
-      const total = quiz.questions.length;
-      const percent = Math.round((score / total) * 100);
-      if (quiz.exam && total === program.exam.total && (!appState.bestExam || score > appState.bestExam)) {
-        appState.bestExam = score;
-        saveState(appState, undefined, storageKeyFor(program.id));
+      const result = summarizeQuiz(program,quiz);
+      const {score,total,percent} = result;
+      if (quiz.exam) {
+        if (appState.bestExam == null || score > appState.bestExam) appState.bestExam = score;
+        delete appState.activeExam;
+        persistProgress();
       }
 
       $("resultScore").textContent = `${score}/${total}`;
@@ -162,7 +191,7 @@ export function mountApp(entries) {
         : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
       if (quiz.exam && total === program.exam.total) {
-        const grade = gradeForProgram(program, score);
+        const grade = result.grade;
         $("resultGrade").textContent = `Note ${grade}`;
         $("resultGrade").classList.remove("hidden");
       } else {
@@ -177,24 +206,24 @@ export function mountApp(entries) {
         return `<div class="breakdown"><span class="stat-label">${TYPE_LABELS[type]}</span><strong>${ok}/${rows.length}</strong></div>`;
       }).join("");
 
-      const mistakes = quiz.answers.filter(a => !a.correct);
+      const mistakes = result.mistakes;
       $("mistakeSection").classList.toggle("hidden", mistakes.length === 0);
       $("retryMistakesBtn").classList.toggle("hidden", mistakes.length === 0);
       $("resultMistakes").innerHTML = "";
-      mistakes.slice(0, 30).forEach(m => {
+      function correctionRow(row) {
         const div = document.createElement("div");
-        div.className = "mistake-item";
-        div.innerHTML = `<div class="prompt"></div><div class="answer"></div>`;
-        div.querySelector(".prompt").textContent = promptFor(m.item);
-        div.querySelector(".answer").textContent = `✓ ${answerFor(m.item)}`;
-        $("resultMistakes").appendChild(div);
-      });
-      if (mistakes.length > 30) {
-        const more = document.createElement("div");
-        more.className = "empty";
-        more.textContent = `Et ${mistakes.length - 30} autre(s) réponse(s) à revoir.`;
-        $("resultMistakes").appendChild(more);
+        div.className = "mistake-item correction-item";
+        const prompt=document.createElement("div");prompt.className="prompt";prompt.textContent=promptFor(row.item);
+        const selected=document.createElement("div");selected.className="correction-selected";selected.textContent="Ta réponse : "+(row.selected ?? "Je ne sais pas");
+        const answer=document.createElement("div");answer.className="answer";answer.textContent="Réponse correcte : "+answerFor(row.item);
+        const source=document.createElement("div");source.className="library-meta";source.textContent=(row.correct?"Correct":"À revoir")+" · "+TYPE_LABELS[row.item.type]+" · p. "+pageLabel(row.item);
+        div.append(prompt,selected,answer,source);
+        return div;
       }
+      mistakes.forEach(row=>$("resultMistakes").appendChild(correctionRow(row)));
+      $("allCorrections").replaceChildren(...result.rows.map(correctionRow));
+      $("allCorrectionsDetails").open=false;
+      $("allCorrectionsSummary").textContent="Consulter les "+total+" réponses de la session";
 
       quiz.finalMistakes = mistakes.map(m => m.item);
       updateDashboard();
@@ -202,6 +231,14 @@ export function mountApp(entries) {
     }
 
     function quitQuiz() {
+      if (quiz?.exam) {
+        appState.activeExam=snapshotExam(program,quiz);
+        persistProgress();
+        quiz=null;
+        updateDashboard();
+        showView("homeView");
+        return;
+      }
       if (!quiz || quiz.index === 0 || confirm("Quitter cette session ? La progression déjà répondue restera enregistrée.")) {
         quiz = null;
         updateDashboard();
@@ -226,6 +263,9 @@ export function mountApp(entries) {
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
+      const saved=restoreExam(program,appState.activeExam);
+      $("resumeExamBtn").classList.toggle("hidden",!saved);
+      if(saved) $("resumeExamBtn").textContent="Reprendre l’examen ("+saved.answers.length+"/"+saved.questions.length+" réponses)";
     }
 
     function renderCountdown() {
@@ -292,7 +332,7 @@ export function mountApp(entries) {
       if (!confirm(`Effacer la progression et le meilleur score de ${program.title} uniquement ?`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
-      saveState(appState, undefined, storageKeyFor(program.id));
+      persistProgress();
       updateDashboard();
       toast(`Progression ${program.title} réinitialisée.`);
     }
@@ -306,7 +346,8 @@ export function mountApp(entries) {
       $("programSubtitle").textContent = `${program.title} · ${c.total} entrées`;
       $("programIntro").textContent = `${c.word} mots, ${c.expression} expressions listées et ${c.definition} définitions issus du support. Une question, quatre choix, une seule bonne réponse.`;
       $("examModeDescription").textContent = `${program.exam.total} questions, sans correction immédiate, avec note A à D.${isProvisional ? " Format provisoire." : ""}`;
-      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format historique";
+      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format A4 · quotas fixes";
+      $("exhaustiveModeMeta").textContent=c.total+" questions · sans note A à D";
       $("libraryModeMeta").textContent = `Consulter les ${c.total} entrées`;
       for (const [type,label] of [["word","mots métier"],["expression","expressions métier"],["definition","définitions expert"]]) {
         $("categorySelect").querySelector(`option[value="${type}"]`).textContent = `${c[type]} ${label}`;
@@ -317,7 +358,7 @@ export function mountApp(entries) {
       $("newLibraryTab").classList.toggle("hidden", !news);
       $("programNote").textContent = isProvisional
         ? `Le catalogue contient ${c.total} notions. Examen blanc provisoire sur ${program.exam.total} questions : le support mentionne 25 et 50 définitions ; format à confirmer auprès du pilote CESI.`
-        : `Le support annonce 50 expressions, mais ${c.expression} lignes sont listées. Les ${c.total} entrées sont conservées ; examen blanc historique sur ${program.exam.total} questions.`;
+        : `Le support annonce 50 expressions, mais ${c.expression} lignes sont listées. Les ${c.total} entrées sont conservées ; examen blanc sur ${program.exam.total} questions (50 mots, 50 expressions, 25 définitions).`;
       renderCountdown();
       applyTheme();
       updateDashboard();
@@ -352,6 +393,8 @@ export function mountApp(entries) {
     $("smartStartBtn").addEventListener("click", startSmart);
     $("smartModeBtn").addEventListener("click", startSmart);
     $("examStartBtn").addEventListener("click", startExam);
+    $("resumeExamBtn").addEventListener("click", resumeExam);
+    $("exhaustiveModeBtn").addEventListener("click",()=>startQuiz(shuffle(DATA),{title:"Entraînement exhaustif · "+DATA.length+" questions",immediate:true}));
     $("examModeBtn").addEventListener("click", startExam);
     $("mistakeModeBtn").addEventListener("click", () => startMistakes());
     $("customStartBtn").addEventListener("click", () => {
@@ -381,7 +424,7 @@ export function mountApp(entries) {
     $("resetBtn").addEventListener("click", resetProgress);
     $("themeBtn").addEventListener("click", () => {
       appState.theme = appState.theme === "dark" ? "light" : "dark";
-      saveState(appState, undefined, storageKeyFor(program.id));
+      persistProgress();
       applyTheme();
     });
     $("librarySearch").addEventListener("input", renderLibrary);

@@ -24,6 +24,10 @@ test('CSS et structure HTML A4 préservées hors ajouts multi-programmes documen
     assert.ok(template.includes(after),after);
     template=template.replace(after,before);
   }
+  for(const [before,after] of [["              <button class=\"secondary-btn\" id=\"examStartBtn\">Lancer l’examen blanc</button>","              <button class=\"secondary-btn\" id=\"examStartBtn\">Lancer l’examen blanc</button>\n              <button class=\"secondary-btn hidden\" id=\"resumeExamBtn\">Reprendre l’examen</button>"],["        <button class=\"mode-card\" id=\"libraryBtn\">","        <button class=\"mode-card\" id=\"exhaustiveModeBtn\">\n          <div><div class=\"mode-icon\">∞</div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>\n          <div class=\"mode-meta\" id=\"exhaustiveModeMeta\"></div>\n        </button>\n        <button class=\"mode-card\" id=\"libraryBtn\">"],["        <div class=\"result-actions\">","        <details id=\"allCorrectionsDetails\" class=\"corrections-details\">\n          <summary id=\"allCorrectionsSummary\">Consulter toutes les réponses</summary>\n          <div class=\"mistake-list\" id=\"allCorrections\"></div>\n        </details>\n        <div class=\"result-actions\">"]]) {
+    assert.ok(template.includes(after),after);
+    template=template.replace(after,before);
+  }
   assert.equal(template,strip(legacy));
 });
 test('Artefact Pages reproductible, JavaScript analysable, aucun import externe',()=>{
