@@ -24,3 +24,8 @@ Le test de parité exige un clone complet avec l'historique A4. Ne pas modifier 
 
 ## Contribution
 Une branche et une PR par lot, avec contrôles sur le SHA exact avant fusion. Les règles A5 restent provisoires tant que le pilote CESI n'a pas confirmé le format. Ne jamais ouvrir l'évaluation Moodle avant la date officielle.
+
+## Installation et hors connexion
+Ouvrir l’application publiée sur GitHub Pages, attendre « Prêt pour une utilisation hors connexion », puis utiliser Installer (ou le menu du navigateur). Sur iPhone/iPad : Partager → Sur l’écran d’accueil. Les QCU, flashcards, traduction, bibliothèque, examens et sauvegardes locales fonctionnent sans réseau une fois le cache initialisé ; les voix de synthèse dépendent de l’appareil. La mise à jour est proposée à l’accueil, jamais imposée pendant un examen. Le fichier index.html reste autonome en file:// (pas de service worker).
+
+Contrôles : npm ci, npm run lint, npm test, npm run check:standalone, npm run audit:deps, npm run build, npm run test:browser. Après modification des sources : npm run build:standalone régénère index.html et sw.js ; npm run build génère dist avec son propre cache.

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-08
+## Unreleased — V2.0 / LOT-09
+- PWA hors connexion, manifeste et icônes PNG, cache statique isolé et versionné, mises à jour explicites.
+- CSP par hash sur l’artefact autonome, audit npm, contrôles statiques, CodeQL et Dependabot.
+- Tests Chromium de cache, reprise hors ligne, mise à jour et préservation de la progression.
+
+## LOT-08
 - Traduction libre et dictée anglaise, écoute normale/lente, variantes pédagogiques séparées du support.
 - Correction expliquée, historique des saisies, repli sans audio et tests dédiés.
 
