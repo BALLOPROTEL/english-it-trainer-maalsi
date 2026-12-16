@@ -499,5 +499,39 @@ try{
         assert.deepEqual(errors,[]);
       }finally{workerOverrides.delete(workerPath);await context.close();}
     });
+    await test('Recette examen A5 intégral et barème A : '+entry,async()=>{
+      const context=await browser.newContext();
+      try{
+        const page=await context.newPage(),errors=[];
+        page.on('pageerror',e=>errors.push(e.message));
+        await page.addInitScript(({key,seed})=>{if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify(seed));},{key,seed});
+        await page.goto(url+entry);
+        await page.waitForFunction(()=>document.querySelector('#bestStat').textContent==='111/125');
+        const original=await page.evaluate(k=>localStorage.getItem(k),key);
+        await page.locator('#programSelect').selectOption('maalsi-a5-2027');
+        await page.locator('#examStartBtn').click();
+        const a5key=key+':maalsi-a5-2027';
+        const snapshot=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).activeExam,a5key);
+        const a5data=JSON.parse(await fs.readFile(path.join(root,'src/data/catalogue/maalsi-a5-2027.json'),'utf8'));
+        const ids=snapshot.questions.map(q=>q.id);
+        assert.equal(new Set(ids).size,150);
+        for(const [type,quota] of [['word',50],['expression',50],['definition',50]])assert.equal(ids.filter(id=>a5data.find(x=>x.id===id).type===type).length,quota);
+        for(let i=0;i<150;i++){
+          if(i<120){
+            const q=snapshot.questions[i],answer=a5data.find(x=>x.id===q.id).answer;
+            await page.locator('.option-btn').nth(q.options.indexOf(answer)).click();
+          }else await page.locator('#unknownBtn').click();
+        }
+        await page.locator('#resultScore').waitFor({state:'visible'});
+        assert.equal(await page.locator('#resultScore').textContent(),'120/150');
+        assert.equal(await page.locator('#resultGrade').textContent(),'Note A');
+        assert.equal(await page.locator('#allCorrections .correction-item').count(),150);
+        assert.equal(await page.locator('#resultMistakes .mistake-item').count(),30);
+        const final=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),a5key);
+        assert.equal(final.bestExam,120);assert.equal(final.activeExam,undefined);assert.equal(final.history[0].rows.length,150);
+        assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
   }
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

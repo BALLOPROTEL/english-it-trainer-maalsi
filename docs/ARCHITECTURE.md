@@ -1,28 +1,33 @@
-# Architecture cible V2.0
+# Architecture réelle V2.0
 
-Décision : frontend statique modulaire HTML/CSS/JavaScript ES modules + Vite, catalogue JSON, IndexedDB, GitHub Pages, Vitest/Playwright, ESLint/Prettier, CI GitHub Actions. Pas de backend, microservices ni compte requis. PWA après validation du cache et des mises à jour.
+Frontend statique HTML/CSS/JavaScript ES modules, Vite pour développement/build, catalogue et configurations JSON, IndexedDB et journal localStorage, GitHub Pages HTTPS. Aucun backend, compte, dépendance runtime ou API IA.
 
 ```mermaid
 flowchart TD
     U[Apprenant] --> UI[Interface responsive]
-    UI --> Q[Moteur QCU et examens]
-    UI --> L[Moteur de révision]
-    UI --> S[Statistiques]
-    Q --> C[Catalogue et programmes JSON]
+    UI --> Q[QCU et examens]
+    UI --> L[Répétition espacée et flashcards]
+    UI --> T[Traduction et dictée]
+    Q --> C[Catalogues et programmes]
     L --> C
-    Q --> D[Stockage local versionné]
+    T --> C
+    Q --> D[Progression locale versionnée]
     L --> D
-    S --> D
-    D --> B[Export et restauration]
+    T --> D
+    D --> B[Export et restauration JSON]
+    UI --> A[Web Speech API]
+    P[Service worker] --> K[Cache statique isolé]
 ```
 
-## Modules
-src/data/catalogue : mots, expressions, définitions ; src/data/programs : A4/A5, références, paramètres. src/core : quiz, examen, barème, apprentissage et statistiques en fonctions pures. src/services : stockage, migration, audio, sauvegarde. src/views, components, styles : interface. tests/unit, data, e2e. Aucune dépendance au DOM dans les moteurs.
+- src/core : quiz, programme, examen, apprentissage et langue (fonctions pures).
+- src/data : catalogues distincts préservant provenance et paramètres ; IDs stables.
+- src/services : storage, progress-repository, speech, pwa ; migration, historique, récupération.
+- src/views/app.js, src/index.html et src/styles : interface, rendu et événements.
+- scripts : génération autonome, PWA, contrôles statiques, résumé SARIF.
+- tests : Node test runner, assertions, Playwright ; Chromium intégral et tests de compatibilité Firefox/WebKit.
+- CI : npm ci, contrôles statiques, tests, audit npm, CodeQL, build reproductible ; Dependabot hebdomadaire. Règle main active.
 
-## Contrats de données
-ID stable par notion (les IDs A4 restent migrables), type, texte source FR/EN, variantes acceptables et éventuellement question d'entraînement distincte. Programme : id, année, niveau, références (notion, page, variante), quotas, barème, statut de confirmation et date facultative. Mutualiser uniquement après comparaison ; conserver variantes et provenance par année. Ne pas modifier les formulations officielles pour corriger l'anglais : annotations séparées.
+## Données et livraison
+Clés distinctes par programme ; conservation de la clé historique A4. IndexedDB v1, miroir localStorage, récupération d'import et sauvegarde JSON version 1. Les scores QCU et le meilleur examen restent indépendants des autoévaluations et des réponses libres. La répétition espacée est une heuristique locale, pas une mesure scientifique de la mémoire. Pas de synchronisation cloud ni de transaction native entre deux technologies de stockage.
 
-Progression : clé composée programme/notion, tentatives, réussites, erreurs, échéance, historique des sessions. Migration versionnée depuis maalsi-english-qcm-v1, conserver source, thème, meilleur score, stats et IDs ; idempotence, validation, transaction, export et rollback. Aucun transfert silencieux A4 vers A5.
-
-## Déploiement
-Base Vite compatible sous-chemin GitHub Pages ; conserver la même origine et l'URL. Ne changer le mode de déploiement qu'après contrôle du build. Cache PWA versionné ; aucun effacement de stockage lors d'une mise à jour. Pas de données personnelles dans Git. CI en lecture seule sur PR, publication séparée après validation.
+Le générateur intègre les modules et données dans index.html autonome, avec CSP par hash. Vite produit dist/ et un worker propre. Le cache PWA contient uniquement les ressources publiques ; aucun effacement de la progression. Pages publie main racine. Le moteur de synthèse dépend du navigateur.

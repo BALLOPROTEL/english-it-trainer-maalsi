@@ -13,3 +13,6 @@ CI push et PR, SHA exact, droits minimaux, annulation des exécutions obsolètes
 
 ## Recette
 Tests Node : manifeste, dimensions PNG, hash du cache, CSP exacte, taille. Chromium : chargement des deux artefacts, contrôle du worker, validation des icônes, simulation du prompt d'installation, mode offline et reprise A4/A5, simulation d'une mise à jour avec cache précédent supprimé mais cache d'un autre projet conservé, progression inchangée. L'installation native sur un vrai appareil, performances terrain, audit WCAG complet et recette acoustique restent LOT-10. Aucun catalogue/moteur pédagogique modifié.
+
+## Validation post-fusion — 16/12/2026
+Main 5925ed716f800b9c296637dd48cace7c148db63a : CI 49822317270 et Pages 49822315077 success. npm audit : 0 vulnérabilité détectée ; CodeQL analyse téléversée. Règle 29706332 active sur branche par défaut, protected=true, PR requise, checks A4/A5 parity and build et CodeQL JavaScript stricts, interdiction force push/suppression, aucun bypass. Issue #10 clôturée avec preuve. Les réserves d'installation réelle, sécurité détaillée et recette utilisateur sont suivies dans #11.

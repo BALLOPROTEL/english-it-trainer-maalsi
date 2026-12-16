@@ -1,6 +1,6 @@
 {
   "name": "english-it-trainer-maalsi",
-  "version": "2.0.0-dev.1",
+  "version": "2.0.0-rc.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,11 +8,12 @@
     "build": "vite build && node scripts/build-pwa.mjs --dist",
     "build:standalone": "node scripts/build-standalone.mjs && node scripts/build-pwa.mjs",
     "check:standalone": "node scripts/build-standalone.mjs --check && node scripts/build-pwa.mjs --check",
-    "test": "node --test tests/parity.test.mjs tests/catalogue-a5.test.mjs tests/programs.test.mjs tests/exam.test.mjs tests/progress.test.mjs tests/learning.test.mjs tests/language.test.mjs tests/pwa.test.mjs",
+    "test": "node --test tests/parity.test.mjs tests/catalogue-a5.test.mjs tests/programs.test.mjs tests/exam.test.mjs tests/progress.test.mjs tests/learning.test.mjs tests/language.test.mjs tests/pwa.test.mjs tests/release.test.mjs",
     "test:browser": "node tests/browser.test.mjs",
     "preview": "vite preview",
     "lint": "node scripts/check-quality.mjs",
-    "audit:deps": "npm audit --audit-level=high"
+    "audit:deps": "npm audit --audit-level=high",
+    "test:compat": "node tests/compat.test.mjs"
   },
   "devDependencies": {
     "vite": "8.4.4",

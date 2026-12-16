@@ -1,31 +1,41 @@
-# English IT Trainer — MAALSI A4 & A5
+# English IT Trainer — MAALSI 2026–2027
 
-Application web de révision en anglais métier. Version A4 2026 publiée ; V2.0 A4/A5 en préparation.
+[Ouvrir l'application](https://balloprotel.github.io/english-it-trainer-maalsi/) · [Archive A4 2026](https://github.com/BALLOPROTEL/english-it-trainer-maalsi/tree/archive/maalsi-a4-2026)
 
-- [Application](https://balloprotel.github.io/english-it-trainer-maalsi/)
-- [Archive 2026](https://github.com/BALLOPROTEL/english-it-trainer-maalsi/tree/archive/maalsi-a4-2026)
-- [Audit](docs/AUDIT.md) · [Cadrage](docs/PROJECT_SCOPE.md) · [Architecture](docs/ARCHITECTURE.md) · [Feuille de route](docs/ROADMAP.md) · [Tests](docs/TEST_PLAN.md) · [Sauvegarde](docs/RECOVERY.md) · [LOT-01](docs/LOT-01.md)
+Application autonome de révision du vocabulaire anglais métier, sans compte ni serveur applicatif. La version candidate V2.0 couvre A4 et A5. La release stable n'est pas encore publiée.
+
+| Programme | Mots | Expressions | Définitions | Total | Simulation |
+|---|---:|---:|---:|---:|---:|
+| A4 2026 | 50 | 51 | 25 | 126 | 125 |
+| A5 2027 | 50 | 51 | 50 | 151 | 150 (provisoire) |
+
+Le document A5 contient une contradiction sur le nombre de définitions évaluées ; format et date à confirmer avec CESI. A4 est préservé à l'identique du catalogue historique, sans certification du PDF A4 original.
 
 ## Utilisation
-Ouvrir index.html à la racine dans un navigateur, ou utiliser GitHub Pages. L'artefact autonome est généré depuis les sources, sans dépendance à l'exécution. La progression reste propre au navigateur et à l'origine.
+Sélectionner son programme, réviser les échéances, utiliser QCU, flashcards, traduction, dictée, examens et bibliothèque. Les données restent propres à l'origine et au profil du navigateur. Une première visite en ligne prépare le cache ; installer via le navigateur si disponible. L'audio dépend des voix locales ou réseau. Ne jamais effacer les données du site sans export JSON.
 
-## Développement (Node.js 22 récent)
+- [Guide utilisateur](docs/USER_GUIDE.md)
+- [Architecture réelle](docs/ARCHITECTURE.md)
+- [Recette finale et réserves](docs/LOT-10.md)
+- [Notes de release](docs/RELEASE_V2.0.0.md)
+- [Sauvegarde / rollback](docs/RECOVERY.md)
+- [Backlog](docs/ROADMAP.md) · [Cadrage](docs/PROJECT_SCOPE.md) · [Audit initial](docs/AUDIT.md)
+
+## Développement (Node.js 22)
 ```sh
 npm ci
 npm run dev
+npm run lint
 npm test
-npm run build
 npm run build:standalone
 npm run check:standalone
-npx playwright install chromium
+npm run audit:deps
+npm run build
+npx playwright install --with-deps chromium firefox webkit
 npm run test:browser
+npm run test:compat
 ```
-Le test de parité exige un clone complet avec l'historique A4. Ne pas modifier index.html directement : modifier src puis régénérer l'artefact et le committer. GitHub Pages reste publié depuis main racine. Vite génère dist/ pour vérification.
+Cloner l'historique complet pour les tests de parité. Modifier les sources, puis régénérer index.html et sw.js ; ne pas éditer les artefacts générés. GitHub Pages publie main racine ; dist/ est un artefact de vérification. Fichier index.html autonome : service worker indisponible en file:// ; stockage selon le navigateur.
 
 ## Contribution
-Une branche et une PR par lot, avec contrôles sur le SHA exact avant fusion. Les règles A5 restent provisoires tant que le pilote CESI n'a pas confirmé le format. Ne jamais ouvrir l'évaluation Moodle avant la date officielle.
-
-## Installation et hors connexion
-Ouvrir l’application publiée sur GitHub Pages, attendre « Prêt pour une utilisation hors connexion », puis utiliser Installer (ou le menu du navigateur). Sur iPhone/iPad : Partager → Sur l’écran d’accueil. Les QCU, flashcards, traduction, bibliothèque, examens et sauvegardes locales fonctionnent sans réseau une fois le cache initialisé ; les voix de synthèse dépendent de l’appareil. La mise à jour est proposée à l’accueil, jamais imposée pendant un examen. Le fichier index.html reste autonome en file:// (pas de service worker).
-
-Contrôles : npm ci, npm run lint, npm test, npm run check:standalone, npm run audit:deps, npm run build, npm run test:browser. Après modification des sources : npm run build:standalone régénère index.html et sw.js ; npm run build génère dist avec son propre cache.
+Branche et PR, contrôles exacts obligatoires, main protégée, aucun contournement. Pas de modification des formulations officielles sans preuve source ; variantes pédagogiques séparées. Pas de publication du PDF pédagogique ni de données personnelles dans Git. Droits de diffusion du contenu à confirmer.

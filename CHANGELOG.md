@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — V2.0 / LOT-09
+## 2.0.0-rc.1 — LOT-10 (candidat, non tagué)
+- Recette finale A4/A5 et contrôles de compatibilité supplémentaires.
+- Guide utilisateur, architecture réelle, notes de release, registre des réserves et procédure de nettoyage.
+- Rapport SARIF lisible en CI et blocage des résultats de sévérité sécurité haute/critique.
+
+## LOT-09
 - PWA hors connexion, manifeste et icônes PNG, cache statique isolé et versionné, mises à jour explicites.
 - CSP par hash sur l’artefact autonome, audit npm, contrôles statiques, CodeQL et Dependabot.
 - Tests Chromium de cache, reprise hors ligne, mise à jour et préservation de la progression.
