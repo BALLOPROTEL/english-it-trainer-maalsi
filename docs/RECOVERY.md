@@ -17,3 +17,6 @@ Avant toute restauration, exporter les deux programmes depuis « Mes données »
 
 ## LOT-09 — Cache PWA et retour arrière
 Le cache `english-it-static:<scope>:<revision>` ne contient que les ressources publiques. Une mise à jour ou un rollback des fichiers applicatifs ne doit jamais utiliser « Effacer les données du site », ni supprimer IndexedDB/localStorage. Exporter d'abord la progression. Pour un rollback, publier un artefact complet cohérent (index, manifeste, icônes, service worker généré), vérifier le nouveau cache, puis appliquer la mise à jour depuis l'accueil. Les caches des autres scopes sont conservés. Une ancienne version peut rester visible jusqu'à activation du nouveau worker ; fermer les onglets inutilisés ou appliquer la mise à jour explicitement. Les navigateurs peuvent évincer leurs données locales : l'export reste indispensable.
+
+## LOT-10 — Référence de retour arrière
+Le dernier état de référence avant la release candidate est main 5925ed716f800b9c296637dd48cace7c148db63a (CI 49822317270 et Pages 49822315077). En cas de défaut, exporter d'abord les données personnelles, puis créer une PR de restauration du code et des artefacts depuis cette référence, sans force-push ni suppression de la base locale. La branche archive/maalsi-a4-2026 reste conservée. Le retour arrière réel en production n'a pas été exécuté volontairement.

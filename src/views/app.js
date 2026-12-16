@@ -3,6 +3,7 @@ import { preparePrograms, filterProgramItems, pageLabel } from "../core/program-
 import { defaultState, loadSelectedProgram, saveSelectedProgram } from "../services/storage.js";
 import { speakText, stopSpeech, speechAvailable } from "../services/speech.js";
 import { setupPwa } from "../services/pwa.js";
+import { createProgressPdf, displayProgramName, displaySessionTitle } from "../services/progress-report.js";
 import { assessLanguage, makeLanguageAnswer } from "../core/language-engine.js";
 import { newExam, snapshotExam, restoreExam, summarizeQuiz } from "../core/exam-engine.js";
 import { createProgressRepository, newSessionId, makeSessionRecord, validateProgressBackup } from "../services/progress-repository.js";
@@ -14,7 +15,10 @@ export function mountApp(entries) {
     let DATA = program.data;
     const TYPE_LABELS = { word: "Mot métier", expression: "Expression métier", definition: "Définition expert" };
     const $ = (id) => document.getElementById(id);
-    const views = ["homeView", "quizView", "resultView", "libraryView"];
+    const sections={home:"homeView",learning:"learningView",modes:"modesView",library:"libraryView",data:"dataView"};
+    const headings={homeView:"homeHeading",learningView:"learningHeading",modesView:"modesHeading",libraryView:"libraryHeading",dataView:"dataHeading"};
+    const views = [...Object.values(sections),"quizView","resultView"];
+    let currentView="homeView",currentRoute="home",initialized=false;
     let appState = defaultState();
     let restoring = false;
     const repository = createProgressRepository(programs,{onStatus:(status,message)=>{
@@ -26,19 +30,46 @@ export function mountApp(entries) {
     let libraryFilter = "all";
     let toastTimer = null;
 
-    function showView(id) {
+    function showView(id,routeMode="push") {
+      if(!views.includes(id))return;
       if(id!=="quizView")stopSpeech();
-      views.forEach(v => $(v).classList.toggle("hidden", v !== id));
-      $("programSelect").disabled = id === "quizView";
+      currentView=id;
+      views.forEach(v=>$(v).classList.toggle("hidden",v!==id));
+      $("programSelect").disabled=id==="quizView";
       $("mainNav").classList.toggle("hidden",id==="quizView"||id==="resultView");
+      const section=Object.keys(sections).find(key=>sections[key]===id);
+      if(section){
+        currentRoute=section;
+        const hash="#"+section;
+        if(location.hash!==hash&&routeMode!=="none"){
+          if(routeMode==="replace")history.replaceState(null,"",hash);
+          else history.pushState(null,"",hash);
+        }
+      }
       document.querySelectorAll("#mainNav button").forEach(button=>{
-        if(button.dataset.section===(id==="libraryView"?"library":"home")&&(id==="homeView"||id==="libraryView"))button.setAttribute("aria-current","page");
+        if(button.dataset.section===section)button.setAttribute("aria-current","page");
         else button.removeAttribute("aria-current");
       });
-      window.scrollTo({ top: 0, behavior: "instant" });
-      if(id==="libraryView")$("libraryHeading").focus({preventScroll:true});
-      if(id==="resultView")$("resultTitle").focus({preventScroll:true});
+      if(id==="dataView")renderHistory();
+      if(id==="libraryView")renderLibrary();
+      window.scrollTo({top:0,behavior:"instant"});
+      const heading=$(headings[id]||(id==="resultView"?"resultTitle":"questionText"));
+      if(initialized&&heading)heading.focus({preventScroll:true});
     }
+
+    function routeFromUrl(){
+      const route=location.hash.slice(1);
+      if(currentView==="quizView"){
+        history.replaceState(null,"","#"+currentRoute);
+        toast("Termine ou quitte la session avant de changer de page.");
+        return;
+      }
+      if(!Object.hasOwn(sections,route)){if(route==="mainContent")return;showView("homeView","replace");return;}
+      quiz=null;updateDashboard();showView(sections[route],"none");
+    }
+
+    window.addEventListener("popstate",()=>{if(initialized)routeFromUrl();});
+    window.addEventListener("hashchange",()=>{if(initialized&&location.hash!=="#"+currentRoute)routeFromUrl();});
 
     function persistProgress() {
       const ok=repository.save(program.id,appState);
@@ -67,7 +98,7 @@ export function mountApp(entries) {
     }
 
     function openQuiz() {
-      $("quizModeTitle").textContent = quiz.title;
+      $("quizModeTitle").textContent = displaySessionTitle(quiz.title);
       $("quitQuizBtn").textContent = quiz.exam ? "Mettre en pause" : "Quitter";
       showView("quizView");
       if (quiz.answers.length === quiz.questions.length) finishQuiz();
@@ -323,7 +354,7 @@ export function mountApp(entries) {
       $("resultPercent").textContent = `${percent} %`;
       $("resultTitle").textContent = percent >= 80 ? "Très bonne session" : percent >= 60 ? "Bonne base, continue" : "Encore quelques tours et ça va rentrer";
       $("resultMessage").textContent = quiz.exam
-        ? (program.exam.status === "provisional" ? "Simulation A5 : barème sur 150, format à confirmer auprès du CESI." : "Barème A4 historique : 100/75/50 bonnes réponses.")
+        ? (program.exam.status === "provisional" ? "Simulation MAALSI 2 : barème sur 150, format à confirmer auprès du CESI." : "Barème MAALSI 1 historique : 100/75/50 bonnes réponses.")
         : quiz.practiceMode ? "Entraînement linguistique enregistré dans l’historique et le planning, sans modifier tes statistiques QCU." : quiz.flash ? "Autoévaluation enregistrée dans le planning de mémorisation, sans modifier tes statistiques QCU." : "Tes erreurs ont été enregistrées pour alimenter la révision intelligente.";
 
       if (quiz.exam && total === program.exam.total) {
@@ -399,7 +430,8 @@ export function mountApp(entries) {
       $("accuracyStat").textContent = attempts ? `${Math.round(correct / attempts * 100)} %` : "—";
       $("mistakeModeMeta").textContent = mistakes ? `${mistakes} question${mistakes > 1 ? "s" : ""} disponible${mistakes > 1 ? "s" : ""}` : "Aucune erreur";
       $("mistakeModeBtn").disabled = mistakes === 0;
-      renderHistory();
+      $("historyCount").textContent=(appState.history||[]).length+" session(s) terminée(s)";
+      if(currentView==="dataView")renderHistory();
       renderLearning();
       const saved=restoreExam(program,appState.activeExam);
       $("resumeExamBtn").classList.toggle("hidden",!saved);
@@ -429,7 +461,7 @@ export function mountApp(entries) {
       for(const row of [...history].reverse()){
         const detail=document.createElement("details");detail.className="history-item";
         const title=document.createElement("summary");
-        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+row.title+" · "+row.score+"/"+row.total;
+        title.textContent=new Date(row.finishedAt).toLocaleString("fr-FR")+" · "+displaySessionTitle(row.title)+" · "+row.score+"/"+row.total;
         detail.append(title);
         for(const answer of row.rows){
           const item=DATA.find(x=>x.id===answer.id);
@@ -537,24 +569,24 @@ export function mountApp(entries) {
     }
 
     function resetProgress() {
-      if (!confirm(`Effacer la progression, les examens et l’historique de ${program.title} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
+      if (!confirm(`Effacer la progression, les examens et l’historique de ${displayProgramName(program)} uniquement ? Exporte une sauvegarde au préalable si nécessaire.`)) return;
       const theme = appState.theme;
       appState = { ...defaultState(), theme };
       persistProgress();
       updateDashboard();
-      toast(`Progression ${program.title} réinitialisée.`);
+      toast(`Progression ${displayProgramName(program)} réinitialisée.`);
     }
 
     function renderProgram() {
       const c = program.counts;
       const isProvisional = program.exam.status === "provisional";
       const news = (program.newDefinitionIds || []).length;
-      document.title = "English IT Trainer - " + program.title;
+      document.title = "English IT Trainer - " + displayProgramName(program);
       $("programSelect").value = program.id;
-      $("programSubtitle").textContent = `${program.title} · ${c.total} entrées`;
+      $("programSubtitle").textContent = `${displayProgramName(program)} · ${c.total} entrées`;
       $("programIntro").textContent = `${c.word} mots, ${c.expression} expressions listées et ${c.definition} définitions issus du support. Une question, quatre choix, une seule bonne réponse.`;
       $("examModeDescription").textContent = `${program.exam.total} questions, sans correction immédiate, avec note A à D.${isProvisional ? " Format provisoire." : ""}`;
-      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format A4 · quotas fixes";
+      $("examModeMeta").textContent = isProvisional ? "Simulation provisoire" : "Format MAALSI 1 · quotas fixes";
       $("exhaustiveModeMeta").textContent=c.total+" questions · sans note A à D";
       $("libraryModeMeta").textContent = `Consulter les ${c.total} entrées`;
       for (const [type,label] of [["word","mots métier"],["expression","expressions métier"],["definition","définitions expert"]]) {
@@ -575,7 +607,7 @@ export function mountApp(entries) {
     function selectProgram(id) {
       const next = programs.find(p=>p.id===id);
       if (!next || next===program || !$("quizView").classList.contains("hidden")) { $("programSelect").value=program.id; return; }
-      const inLibrary = !$("libraryView").classList.contains("hidden");
+      const destination=Object.hasOwn(headings,currentView)?currentView:"homeView";
       quiz = null;
       program = next;
       DATA = program.data;
@@ -586,28 +618,21 @@ export function mountApp(entries) {
       $("categorySelect").value = "all";
       document.querySelectorAll(".tab").forEach(tab=>{const active=tab.dataset.filter==="all";tab.classList.toggle("active",active);tab.setAttribute("aria-pressed",String(active));});
       renderProgram();
-      if (inLibrary) renderLibrary();
-      else showView("homeView");
+      showView(destination,"replace");
     }
 
     for (const p of programs) {
       const option = document.createElement("option");
       option.value = p.id;
-      option.textContent = p.title;
+      option.textContent = displayProgramName(p);
       $("programSelect").appendChild(option);
     }
     $("programSelect").addEventListener("change", event=>selectProgram(event.target.value));
 
     $("mainNav").addEventListener("click",event=>{
       const button=event.target.closest("[data-section]");
-      if(!button||!$("quizView").classList.contains("hidden"))return;
-      const section=button.dataset.section;
-      if(section==="library"){showView("libraryView");renderLibrary();return;}
-      quiz=null;updateDashboard();showView("homeView");
-      document.querySelectorAll("#mainNav button").forEach(b=>b.removeAttribute("aria-current"));
-      button.setAttribute("aria-current","page");
-      const heading=$({home:"homeHeading",learning:"learningHeading",modes:"modesHeading",data:"dataHeading"}[section]);
-      heading?.focus({preventScroll:true});heading?.scrollIntoView({block:"start",behavior:"instant"});
+      if(!button||currentView==="quizView")return;
+      quiz=null;updateDashboard();showView(sections[button.dataset.section]);
     });
     $("typedStartBtn").addEventListener("click",()=>startLanguage("typed"));
     $("listeningStartBtn").addEventListener("click",()=>startLanguage("listening"));
@@ -650,7 +675,7 @@ export function mountApp(entries) {
         immediate: $("instantToggle").checked
       });
     });
-    $("libraryBtn").addEventListener("click", () => { showView("libraryView"); renderLibrary(); });
+    $("libraryBtn").addEventListener("click", () => showView("libraryView"));
     $("libraryHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("homeBtn").addEventListener("click", () => { if (!$("quizView").classList.contains("hidden")) { quitQuiz(); return; } quiz = null; updateDashboard(); showView("homeView"); });
     $("quitQuizBtn").addEventListener("click", quitQuiz);
@@ -664,6 +689,15 @@ export function mountApp(entries) {
     $("restartBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resultHomeBtn").addEventListener("click", () => { updateDashboard(); showView("homeView"); });
     $("resetBtn").addEventListener("click", resetProgress);
+    $("exportPdfBtn").addEventListener("click",()=>{
+      try{
+        const bytes=createProgressPdf(programs,id=>repository.read(id));
+        const blob=new Blob([bytes],{type:"application/pdf"});
+        const href=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=href;link.download="english-it-trainer-progression-"+new Date().toISOString().slice(0,10)+".pdf";
+        document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),1000);
+      }catch{toast("Impossible de générer le rapport PDF. Réessaie depuis Mes données.");}
+    });
     $("exportBackupBtn").addEventListener("click",()=>downloadBackup(repository.backup(program.id),"english-it-trainer-sauvegarde.json"));
     $("previousBackupBtn").addEventListener("click",()=>{const backup=repository.previousBackup();if(backup)downloadBackup(backup,"english-it-trainer-avant-restauration.json");});
     $("importBackupBtn").addEventListener("click",()=>$("backupFile").click());
@@ -701,7 +735,7 @@ export function mountApp(entries) {
     });
 
     function refreshLearningWhenHome(){
-      if(!document.querySelector("main").inert && !$("homeView").classList.contains("hidden"))renderLearning();
+      if(!document.querySelector("main").inert && (currentView==="homeView"||currentView==="learningView"))renderLearning();
     }
     window.addEventListener("focus",refreshLearningWhenHome);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
@@ -712,6 +746,7 @@ export function mountApp(entries) {
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";
       renderProgram();
+      initialized=true;routeFromUrl();
       $("previousBackupBtn").disabled=!repository.previousBackup();
       $("importBackupBtn").disabled=repository.getStatus()==="fallback";
     }).catch(()=>toast("Initialisation du stockage impossible. Recharge la page.")).finally(()=>{document.querySelector("main").inert=false;});

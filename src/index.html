@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#111827">
-  <title>English IT Trainer - MAALSI A4</title>
+  <title>English IT Trainer</title>
   <link rel="stylesheet" href="./styles/app.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
         <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div>
         <div>
           <div class="brand-title">English IT Trainer</div>
-          <div class="brand-subtitle" id="programSubtitle">MAALSI A4 · 126 entrées</div>
+          <div class="brand-subtitle" id="programSubtitle">MAALSI 1 · 126 entrées</div>
         </div>
       </div>
       <div class="top-actions">
@@ -31,11 +31,11 @@
       <select id="programSelect" aria-label="Programme de révision"></select>
     </div>
     <nav id="mainNav" class="main-nav" aria-label="Navigation principale">
-      <button type="button" data-section="home" aria-current="page">Accueil</button>
-      <button type="button" data-section="learning">Apprendre</button>
-      <button type="button" data-section="modes">Examens et QCU</button>
-      <button type="button" data-section="library">Bibliothèque</button>
-      <button type="button" data-section="data">Mes données</button>
+      <button type="button" data-section="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Accueil</span></button>
+      <button type="button" data-section="learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V5h16v14H4zM8 9h8m-8 4h6"/><path d="m15 17 2 2 4-4"/></svg><span>Apprendre</span></button>
+      <button type="button" data-section="modes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h4"/></svg><span>Examens et QCU</span></button>
+      <button type="button" data-section="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg><span>Bibliothèque</span></button>
+      <button type="button" data-section="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 15v-3m4 3V8m4 7v-5"/></svg><span>Mes données</span></button>
     </nav>
     <section id="homeView" class="view">
       <div class="hero">
@@ -60,7 +60,7 @@
 
       <div class="section-title">
         <div><h2 id="progressHeading">Ta progression</h2><p>Enregistrée automatiquement sur cet appareil.</p></div>
-        <button class="ghost-btn" id="resetBtn">Réinitialiser</button>
+
       </div>
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-label">Notions maîtrisées</div><div class="stat-value" id="masteredStat">0/126</div><div class="stat-foot">2 bonnes réponses minimum</div></div>
@@ -69,6 +69,25 @@
         <div class="stat-card"><div class="stat-label">Précision globale</div><div class="stat-value" id="accuracyStat">—</div><div class="stat-foot">Toutes les tentatives</div></div>
       </div>
 
+      <div class="home-shortcut">        <button class="mode-card" id="libraryBtn">
+          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
+          <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
+        </button>
+</div>
+      <section class="storage-panel" aria-labelledby="pwaHeading">
+        <h2 id="pwaHeading">Application hors connexion</h2>
+        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
+        <div class="storage-actions">
+          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
+          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
+        </div>
+        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
+      </section>
+      <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
+    </section>
+
+    <section id="learningView" class="view hidden" aria-labelledby="learningHeading">
+      <h1 class="page-title">Apprendre</h1>
       <section class="learning-panel" id="learningSection" aria-labelledby="learningHeading">
         <h2 tabindex="-1" id="learningHeading">Mon plan de révision</h2>
         <div class="learning-grid">
@@ -91,7 +110,23 @@
           <button class="secondary-btn" id="flashStartBtn">Commencer les flashcards</button>
         </div>
       </section>
-      <div class="section-title"><div><h2 id="modesHeading" tabindex="-1">Examens et entraînements</h2><p>Du rapide au plus proche de l’épreuve.</p></div></div>
+      <section class="learning-panel language-panel" aria-labelledby="languageHeading">
+        <h2 id="languageHeading">Écouter et écrire</h2>
+        <p>Retrouve les termes sans propositions ou retranscris ce que tu entends. La dictée porte sur les mots et expressions ; la traduction inclut aussi les définitions.</p>
+        <div class="learning-goal">
+          <label for="languageCategory">Catégorie</label>
+          <select id="languageCategory"><option value="all">Toutes</option><option value="word">Mots métier</option><option value="expression">Expressions</option><option value="definition">Définitions (traduction)</option></select>
+          <label for="languageCount">Volume</label>
+          <select id="languageCount"><option>5</option><option selected>10</option><option>20</option><option value="all">Toutes disponibles</option></select>
+          <button class="primary-btn" id="typedStartBtn">Traduction libre</button>
+          <button class="secondary-btn" id="listeningStartBtn">Dictée anglaise</button>
+        </div>
+        <p id="audioAvailability" role="status"></p>
+        <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
+      </section>
+    </section>
+    <section id="modesView" class="view hidden" aria-labelledby="modesHeading">
+      <div class="section-title"><div><h1 id="modesHeading" tabindex="-1">Examens et QCU</h1><p>Du rapide au plus proche de l’épreuve.</p></div></div>
       <div class="mode-grid" id="modesSection">
         <button class="mode-card" id="smartModeBtn">
           <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Révision intelligente</h3><p>Priorité aux notions jamais vues ou souvent ratées.</p></div>
@@ -108,10 +143,6 @@
         <button class="mode-card" id="exhaustiveModeBtn">
           <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></svg></div><h3>Entraînement exhaustif</h3><p>Toutes les notions, correction immédiate, sans barème officiel.</p></div>
           <div class="mode-meta" id="exhaustiveModeMeta"></div>
-        </button>
-        <button class="mode-card" id="libraryBtn">
-          <div><div class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3Z"/></svg></div><h3>Liste de révision</h3><p>Recherche, traduction, page source et prononciation.</p></div>
-          <div class="mode-meta" id="libraryModeMeta">Consulter les 126 entrées</div>
         </button>
       </div>
 
@@ -146,44 +177,24 @@
         </div>
       </div>
 
-      <section class="learning-panel language-panel" aria-labelledby="languageHeading">
-        <h2 id="languageHeading">Écouter et écrire</h2>
-        <p>Retrouve les termes sans propositions ou retranscris ce que tu entends. La dictée porte sur les mots et expressions ; la traduction inclut aussi les définitions.</p>
-        <div class="learning-goal">
-          <label for="languageCategory">Catégorie</label>
-          <select id="languageCategory"><option value="all">Toutes</option><option value="word">Mots métier</option><option value="expression">Expressions</option><option value="definition">Définitions (traduction)</option></select>
-          <label for="languageCount">Volume</label>
-          <select id="languageCount"><option>5</option><option selected>10</option><option>20</option><option value="all">Toutes disponibles</option></select>
-          <button class="primary-btn" id="typedStartBtn">Traduction libre</button>
-          <button class="secondary-btn" id="listeningStartBtn">Dictée anglaise</button>
-        </div>
-        <p id="audioAvailability" role="status"></p>
-        <p>Les réponses libres alimentent le planning de mémorisation, pas le score QCU. La prononciation est fournie par ton navigateur.</p>
-      </section>
-      <section class="storage-panel" aria-labelledby="pwaHeading">
-        <h2 id="pwaHeading">Application hors connexion</h2>
-        <p id="pwaStatus" role="status">Vérification de la disponibilité du cache…</p>
-        <div class="storage-actions">
-          <button type="button" class="secondary-btn hidden" id="installAppBtn">Installer l’application</button>
-          <button type="button" class="primary-btn hidden" id="updateAppBtn">Appliquer la mise à jour</button>
-        </div>
-        <p>Après une première visite en ligne, les révisions restent accessibles hors connexion. Si le bouton Installer n’apparaît pas, utilise le menu du navigateur (ou Partager → Sur l’écran d’accueil sur iPhone). La synthèse vocale dépend de ton appareil.</p>
-      </section>
+    </section>
+    <section id="dataView" class="view hidden" aria-labelledby="dataHeading">
       <section class="storage-panel" id="dataSection" aria-labelledby="dataHeading">
-        <h2 id="dataHeading" tabindex="-1">Mes données</h2>
+        <h1 id="dataHeading" tabindex="-1">Mes données</h1>
         <p id="storageStatus" role="status">Initialisation du stockage…</p>
-        <div class="storage-actions">
-          <button class="secondary-btn" id="exportBackupBtn">Exporter A4 et A5</button>
+        <div class="report-intro"><h2>Rapport de progression</h2><p>Un PDF lisible avec les résultats de MAALSI 1 et MAALSI 2, les statistiques par catégorie et l’historique des sessions.</p><button class="primary-btn" id="exportPdfBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Télécharger mon rapport PDF</span></button><p class="report-note">Le rapport PDF est destiné à la lecture. Il ne permet pas de restaurer la progression.</p></div>
+        <details class="technical-backup" id="technicalBackup"><summary>Sauvegarde et restauration techniques</summary><p>Conserve une copie restaurable en JSON pour changer d’appareil ou récupérer tes données.</p><div class="storage-actions">
+          <button class="secondary-btn" id="exportBackupBtn">Sauvegarde technique (JSON)</button>
           <button class="secondary-btn" id="importBackupBtn">Restaurer une sauvegarde</button>
           <button class="ghost-btn" id="previousBackupBtn" disabled>Exporter l’état avant restauration</button>
           <input type="file" id="backupFile" accept=".json,application/json" hidden>
-        </div>
+        </div></details>
         <details class="history-details">
           <summary>Historique · <span id="historyCount">0 session(s)</span></summary>
           <div id="historyList"></div>
         </details>
+        <div class="data-reset"><button class="ghost-btn" id="resetBtn">Réinitialiser ce programme</button></div>
       </section>
-      <p class="footer-note" id="programNote">Le support annonce 50 expressions, mais 51 lignes sont réellement listées. L’application conserve les 126 entrées pour ne rien oublier ; l’examen blanc en tire 125 afin de respecter le barème officiel.</p>
     </section>
 
     <section id="quizView" class="view hidden">
@@ -269,7 +280,7 @@
 
     <section id="libraryView" class="view hidden">
       <div class="section-title">
-        <div><h2 id="libraryHeading" tabindex="-1">Bibliothèque</h2><p>Les formulations sont celles du support fourni.</p></div>
+        <div><h1 id="libraryHeading" tabindex="-1">Bibliothèque</h1><p>Les formulations sont celles du support fourni.</p></div>
         <button class="ghost-btn" id="libraryHomeBtn">Accueil</button>
       </div>
       <div class="library-toolbar">
@@ -279,7 +290,7 @@
           <button class="tab" data-filter="word" aria-pressed="false">Mots</button>
           <button class="tab" data-filter="expression" aria-pressed="false">Expressions</button>
           <button class="tab" data-filter="definition" aria-pressed="false">Définitions</button>
-          <button class="tab hidden" data-filter="new" aria-pressed="false" id="newLibraryTab">Nouveautés A5</button>
+          <button class="tab hidden" data-filter="new" aria-pressed="false" id="newLibraryTab">Nouvelles définitions</button>
         </div>
       </div>
       <div class="library-list" id="libraryList"></div>
