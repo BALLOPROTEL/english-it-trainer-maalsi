@@ -10,7 +10,7 @@ function reportHex(value){
   }).join("");
 }
 export function createProgressPdf(programs,readState,now=new Date()){
-  const pages=[];let commands=[],y=0;
+  const pages=[];let commands=[],y=0,activeProgram='';
   const text=(x,top,value,size=11,bold=false,color="0.10 0.16 0.21")=>commands.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+color+" rg 1 0 0 1 "+x+" "+(842-top)+" Tm <"+reportHex(value)+"> Tj ET");
   const rule=top=>commands.push("0.81 0.85 0.87 RG 0.6 w 44 "+(842-top)+" m 551 "+(842-top)+" l S");
   function page(){
@@ -18,6 +18,7 @@ export function createProgressPdf(programs,readState,now=new Date()){
     commands=[];y=100;
     text(44,40,"ENGLISH IT TRAINER",12,true,"0.12 0.35 0.31");
     text(44,62,"Rapport personnel de progression",19,true);
+    if(activeProgram)text(380,40,activeProgram,10,true,"0.12 0.35 0.31");
     rule(78);
   }
   function ensure(height){if(y+height>770)page();}
@@ -38,6 +39,8 @@ export function createProgressPdf(programs,readState,now=new Date()){
   paragraph("Édité le "+now.toLocaleString("fr-FR"),{size:10});
   paragraph("Données locales des deux programmes. Les scores QCU et les autoévaluations sont distincts.");
   for(const p of programs){
+    activeProgram=displayProgramName(p);
+    if(p!==programs[0])page();
     const state=readState(p.id),stats=state.stats||{},history=state.history||[],cards=state.learning?.cards||{};
     const rows=Object.values(stats),attempts=rows.reduce((n,s)=>n+(s.attempts||0),0),correct=rows.reduce((n,s)=>n+(s.correct||0),0);
     section(displayProgramName(p));

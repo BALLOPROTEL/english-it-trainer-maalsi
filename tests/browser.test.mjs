@@ -143,6 +143,7 @@ try{
         page.once('dialog',d=>d.accept()); await page.locator('#resetBtn').click();
         assert.equal(await page.locator('#mistakesStat').textContent(),'0');
         assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+        await page.locator('[data-section="home"]').click();
         await page.locator('#examStartBtn').click();
         assert.match(await page.locator('#quizCounter').textContent(),/1 sur 150/);
         assert.match(await page.locator('#quizModeTitle').textContent(),/provisoire/);
