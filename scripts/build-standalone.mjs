@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
 const read = p => fs.readFileSync(new URL(p, root), 'utf8');
-const modules = ['src/core/quiz-engine.js','src/core/program-engine.js','src/core/exam-engine.js','src/core/learning-engine.js','src/core/language-engine.js','src/services/storage.js','src/services/progress-repository.js','src/services/speech.js','src/services/pwa.js','src/views/app.js'];
+const modules = ['src/core/quiz-engine.js','src/core/program-engine.js','src/core/exam-engine.js','src/core/learning-engine.js','src/core/language-engine.js','src/services/storage.js','src/services/progress-repository.js','src/services/speech.js','src/services/pwa.js','src/services/progress-report.js','src/views/app.js'];
 function flatten(code) {
   return code.replace(/^import [^\n]*;\n/gm,'').replace(/^export (?=(?:function|const) )/gm,'');
 }
