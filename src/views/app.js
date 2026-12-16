@@ -741,7 +741,7 @@ export function mountApp(entries) {
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLearningWhenHome();});
     setInterval(refreshLearningWhenHome,60000);
 
-    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&!$("homeView").classList.contains("hidden"),flush:()=>repository.flush(),notify:toast});
+    setupPwa({canReload:()=>!document.querySelector("main").inert&&!restoring&&Object.hasOwn(headings,currentView),flush:()=>repository.flush(),notify:toast});
     repository.initialize().then(()=>{
       appState=repository.read(program.id);
       $("audioAvailability").textContent=speechAvailable()?"Synthèse vocale du navigateur · écoute normale ou lente.":"Audio indisponible : la traduction libre reste accessible.";

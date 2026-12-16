@@ -19,12 +19,12 @@ export function renderWorker(directory,files){
 const dist=process.argv.includes('--dist');
 const directory=dist?path.join(root,'dist'):root;
 if(dist){
-  for(const name of assets){const target=path.join(directory,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(root,name),target);}
+  for(const name of [...assets,"refresh.html","refresh.js","refresh.css"]){const target=path.join(directory,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(root,name),target);}
   const index=path.join(directory,'index.html');
   const html=fs.readFileSync(index,'utf8');
   if(!html.includes('rel="manifest"'))fs.writeFileSync(index,html.replace('<head>','<head>\n  <meta http-equiv="Content-Security-Policy" content="'+policy+'">\n'+pwaHead));
 }
-const files=(dist?list(directory).filter(name=>name!=='sw.js'):['index.html',...assets]).sort();
+const files=(dist?list(directory).filter(name=>!['sw.js','refresh.html','refresh.js','refresh.css'].includes(name)):['index.html',...assets]).sort();
 const worker=renderWorker(directory,files);
 const output=path.join(directory,'sw.js');
 if(process.argv.includes('--check')){

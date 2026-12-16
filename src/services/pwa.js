@@ -1,10 +1,12 @@
 // PWA registration is limited to final HTML builds, not Vite dev or file://.
 export function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={}){
   const status=document.getElementById("pwaStatus"),install=document.getElementById("installAppBtn"),update=document.getElementById("updateAppBtn");
-  if(!status||!install||!update)return;
+  const notice=document.getElementById("pwaUpdateNotice"),check=document.getElementById("checkUpdateBtn");
+  if(!status||!install||!update||!notice||!check)return;
   let prompt=null,registration=null,updating=false,ready=false;
   const setStatus=text=>{status.textContent=text;};
   if(!document.querySelector('link[rel="manifest"]')||!window.isSecureContext||!("serviceWorker" in navigator)||!["https:","http:"].includes(location.protocol)){
+    check.disabled=true;
     setStatus("Mode autonome : installation hors connexion indisponible sur cette adresse.");
     return;
   }
@@ -14,7 +16,7 @@ export function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={
     else if(ready)setStatus("Prêt pour une utilisation hors connexion.");
     else setStatus("Préparation du cache hors connexion…");
   }
-  window.addEventListener("online",networkStatus);
+  window.addEventListener("online",()=>{networkStatus();checkUpdate();});
   window.addEventListener("offline",networkStatus);
   window.addEventListener("beforeinstallprompt",event=>{
     event.preventDefault();prompt=event;install.classList.remove("hidden");
@@ -26,11 +28,25 @@ export function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={
     try{await event.prompt();await event.userChoice;}catch{notify("Installation indisponible. Utilise le menu du navigateur.");}
   });
   function showUpdate(){
-    if(registration?.waiting&&navigator.serviceWorker.controller){
-      update.classList.remove("hidden");
-      networkStatus();
-    }
+    const available=!!registration?.waiting&&!!navigator.serviceWorker.controller;
+    notice.classList.toggle("hidden",!available);
+    update.classList.toggle("hidden",!available);
+    networkStatus();
   }
+  let lastCheck=0,checking=false;
+  async function checkUpdate(manual=false){
+    if(!registration||!navigator.onLine||checking)return;
+    if(!manual&&Date.now()-lastCheck<30000)return;
+    checking=true;check.disabled=true;lastCheck=Date.now();
+    try{
+      await registration.update();
+      showUpdate();
+      if(manual&&!registration.waiting&&!registration.installing)notify("Aucune nouvelle mise à jour détectée.");
+    }catch{if(manual)notify("Vérification indisponible. Réessaie avec une connexion Internet.");}
+    finally{checking=false;check.disabled=false;}
+  }
+  check.addEventListener("click",()=>checkUpdate(true));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();});
   update.addEventListener("click",async()=>{
     if(updating||!registration?.waiting)return;
     if(!canReload()){notify("Termine ou mets en pause ta session avant la mise à jour.");return;}
@@ -41,7 +57,7 @@ export function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={
   });
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
     if(updating)location.reload();
-    else {ready=true;networkStatus();}
+    else {ready=true;showUpdate();}
   });
   networkStatus();
   navigator.serviceWorker.register(new URL("./sw.js",document.baseURI),{scope:"./",updateViaCache:"none"}).then(reg=>{
@@ -54,5 +70,5 @@ export function setupPwa({canReload=()=>false,flush=async()=>{},notify=()=>{}}={
     watch(reg.installing);
     reg.addEventListener("updatefound",()=>watch(reg.installing));
     return navigator.serviceWorker.ready;
-  }).then(()=>{ready=true;networkStatus();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
+  }).then(()=>{ready=true;showUpdate();checkUpdate();}).catch(()=>setStatus("Installation hors connexion indisponible. La progression locale reste accessible."));
 }
