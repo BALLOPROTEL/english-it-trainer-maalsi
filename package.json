@@ -16,7 +16,7 @@
     "test:compat": "node tests/compat.test.mjs"
   },
   "devDependencies": {
-    "vite": "8.4.4",
+    "vite": "8.4.6",
     "playwright": "1.57.0"
   }
 }
